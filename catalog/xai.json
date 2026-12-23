@@ -1,0 +1,97 @@
+{
+  "id": "xai",
+  "name": "xAI",
+  "website": "https://x.ai",
+  "logo": "xai.svg",
+  "specialties": "Reasoning, research, agents",
+  "products": [
+    {
+      "id": "grok-build",
+      "name": "Grok Build",
+      "type": "cli",
+      "description": "Coding agent for the terminal.",
+      "homepage": "https://docs.x.ai/build/overview",
+      "install": {
+        "kind": "npm",
+        "package": "@xai-official/grok",
+        "binary": "grok",
+        "minNode": "20.0.0"
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "subscription"
+        ],
+        "apiKeyEnv": [
+          "XAI_API_KEY"
+        ],
+        "keyUrl": "https://console.x.ai",
+        "testUrl": "https://api.x.ai/v1/models",
+        "login": [
+          "login",
+          "--device-auth"
+        ]
+      }
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://grok.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      },
+      "auth": {
+        "methods": [
+          "subscription"
+        ]
+      }
+    },
+    {
+      "id": "xai-api",
+      "name": "xAI API",
+      "type": "api",
+      "description": "Grok models over HTTPS.",
+      "homepage": "https://docs.x.ai",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "XAI_API_KEY"
+        ],
+        "keyUrl": "https://console.x.ai",
+        "testUrl": "https://api.x.ai/v1/models"
+      }
+    },
+    {
+      "id": "xai-sdk",
+      "name": "xAI SDK",
+      "type": "sdk",
+      "description": "Python SDK for the xAI API.",
+      "homepage": "https://github.com/xai-org/xai-sdk-python",
+      "install": {
+        "kind": "pypi",
+        "package": "xai-sdk",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "XAI_API_KEY"
+        ],
+        "keyUrl": "https://console.x.ai",
+        "testUrl": "https://api.x.ai/v1/models"
+      }
+    }
+  ]
+}

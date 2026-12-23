@@ -1,0 +1,25 @@
+{
+  "id": "naver",
+  "name": "Naver",
+  "website": "https://www.navercorp.com",
+  "logo": "naver.svg",
+  "specialties": "AI and intelligent services",
+  "products": [
+    {
+      "id": "hyperclova-x",
+      "name": "HyperCLOVA X",
+      "type": "api",
+      "description": "Models hosted on Naver Cloud (CLOVA Studio).",
+      "homepage": "https://www.ncloud.com/product/aiService/clovaStudio",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "cloud"
+        ]
+      }
+    }
+  ]
+}

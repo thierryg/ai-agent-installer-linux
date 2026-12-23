@@ -1,0 +1,90 @@
+{
+  "id": "github",
+  "name": "GitHub",
+  "website": "https://github.com/features/copilot",
+  "logo": "github.svg",
+  "specialties": "Development, code review, agents",
+  "products": [
+    {
+      "id": "copilot-cli",
+      "name": "GitHub Copilot CLI",
+      "type": "cli",
+      "description": "Copilot coding agent for the terminal.",
+      "homepage": "https://github.com/github/copilot-cli",
+      "documentation": "https://docs.github.com/copilot/concepts/agents/about-copilot-cli",
+      "changelog": "https://raw.githubusercontent.com/github/copilot-cli/HEAD/changelog.md",
+      "install": {
+        "kind": "npm",
+        "package": "@github/copilot",
+        "binary": "copilot",
+        "minNode": "22.0.0"
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "subscription",
+          "team",
+          "enterprise"
+        ],
+        "apiKeyEnv": [
+          "COPILOT_GITHUB_TOKEN"
+        ],
+        "keyUrl": "https://github.com/settings/personal-access-tokens",
+        "login": [
+          "login"
+        ]
+      },
+      "files": {
+        "home": ".copilot",
+        "homeEnv": "COPILOT_HOME",
+        "userInstructions": ".copilot/copilot-instructions.md",
+        "projectInstructions": ".github/copilot-instructions.md",
+        "userSkills": ".copilot/skills",
+        "projectSkills": ".github/skills",
+        "userAgents": ".copilot/agents",
+        "projectAgents": ".github/agents",
+        "userSettings": ".copilot/settings.json",
+        "projectSettings": ".github/copilot/settings.json",
+        "userMcp": ".copilot/mcp-config.json",
+        "projectMcp": ".github/mcp.json",
+        "mcpKey": "mcpServers"
+      },
+      "hooks": {
+        "dialect": "flat",
+        "userFile": ".copilot/hooks/aam.json",
+        "projectFile": ".github/hooks/aam.json",
+        "timeoutUnitMs": 1000,
+        "events": [
+          "sessionStart",
+          "sessionEnd",
+          "userPromptSubmitted",
+          "userPromptTransformed",
+          "preToolUse",
+          "postToolUse",
+          "postToolUseFailure",
+          "permissionRequest",
+          "agentStop",
+          "subagentStart",
+          "subagentStop",
+          "errorOccurred",
+          "preCompact",
+          "notification"
+        ]
+      },
+      "sessions": {
+        "format": "copilot",
+        "directory": ".copilot/session-state",
+        "resume": [
+          "--resume={id}"
+        ]
+      },
+      "backup": {
+        "hooks": [
+          ".copilot/hooks/",
+          ".copilot/*.sh",
+          ".copilot/*.py"
+        ]
+      }
+    }
+  ]
+}

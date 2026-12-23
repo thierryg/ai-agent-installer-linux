@@ -1,0 +1,60 @@
+{
+  "id": "moonshot",
+  "name": "Moonshot AI",
+  "website": "https://www.moonshot.ai",
+  "logo": "moonshot.svg",
+  "specialties": "Reasoning, agents, research",
+  "products": [
+    {
+      "id": "kimi-code",
+      "name": "Kimi Code CLI",
+      "type": "cli",
+      "description": "Coding agent for the terminal.",
+      "homepage": "https://github.com/MoonshotAI/kimi-code",
+      "install": {
+        "kind": "npm",
+        "package": "@moonshot-ai/kimi-code",
+        "binary": "kimi",
+        "minNode": "24.15.0"
+      },
+      "changelog": "https://api.github.com/repos/MoonshotAI/kimi-code/releases?per_page=40",
+      "auth": {
+        "methods": [
+          "subscription"
+        ]
+      }
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://www.kimi.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "moonshot-api",
+      "name": "Moonshot API",
+      "type": "api",
+      "description": "Kimi models over HTTPS.",
+      "homepage": "https://platform.moonshot.ai",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "MOONSHOT_API_KEY"
+        ],
+        "keyUrl": "https://platform.moonshot.ai/console/api-keys",
+        "testUrl": "https://api.moonshot.ai/v1/models"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "minimax",
+  "name": "MiniMax",
+  "website": "https://www.minimax.io",
+  "logo": "minimax.svg",
+  "specialties": "Multimodal, agents",
+  "products": [
+    {
+      "id": "minimax-agent",
+      "name": "MiniMax Agent",
+      "type": "web",
+      "description": "General-purpose agent.",
+      "homepage": "https://agent.minimax.io",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "minimax-api",
+      "name": "MiniMax API",
+      "type": "api",
+      "description": "Text, speech and video models over HTTPS.",
+      "homepage": "https://platform.minimax.io",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "MINIMAX_API_KEY"
+        ],
+        "keyUrl": "https://platform.minimax.io/user-center/basic-information/interface-key"
+      }
+    }
+  ]
+}

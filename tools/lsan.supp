@@ -1,0 +1,7 @@
+# LeakSanitizer suppressions: allocations kept for the process lifetime by third-party
+# libraries. Never add a symbol of this project here.
+leak:libfontconfig
+leak:libglib-2.0
+leak:libgobject-2.0
+leak:libgio-2.0
+leak:libdbus-1

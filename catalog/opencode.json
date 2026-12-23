@@ -1,0 +1,73 @@
+{
+  "id": "opencode",
+  "name": "OpenCode",
+  "website": "https://opencode.ai",
+  "logo": "opencode.svg",
+  "specialties": "Open-source coding agent, provider independent",
+  "products": [
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "type": "cli",
+      "description": "Open-source coding agent for the terminal.",
+      "homepage": "https://github.com/anomalyco/opencode",
+      "documentation": "https://opencode.ai/docs",
+      "changelog": "https://raw.githubusercontent.com/anomalyco/opencode/HEAD/CHANGELOG.md",
+      "install": {
+        "kind": "npm",
+        "package": "@opencode/cli",
+        "binary": "opencode",
+        "minNode": "18.0.0"
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "subscription"
+        ],
+        "apiKeyEnv": [
+          "OPENCODE_API_KEY"
+        ],
+        "keyUrl": "https://opencode.ai/auth",
+        "login": [
+          "auth",
+          "login"
+        ]
+      },
+      "files": {
+        "home": ".config/opencode",
+        "homeEnv": "OPENCODE_CONFIG_DIR",
+        "userInstructions": ".config/opencode/AGENTS.md",
+        "projectInstructions": "AGENTS.md",
+        "userSkills": ".config/opencode/skills",
+        "projectSkills": ".opencode/skills",
+        "userCommands": ".config/opencode/commands",
+        "projectCommands": ".opencode/commands",
+        "userAgents": ".config/opencode/agents",
+        "projectAgents": ".opencode/agents",
+        "userSettings": ".config/opencode/opencode.json",
+        "projectSettings": "opencode.json"
+      },
+      "sessions": {
+        "format": "opencode",
+        "directory": ".local/share/opencode",
+        "resume": [
+          "--session",
+          "{id}"
+        ],
+        "web": [
+          "pair"
+        ]
+      },
+      "backup": {
+        "settings": [
+          ".config/opencode/plugin/",
+          ".config/opencode/plugins/",
+          ".config/opencode/themes/"
+        ],
+        "instructions": [
+          ".config/opencode/modes/"
+        ]
+      }
+    }
+  ]
+}

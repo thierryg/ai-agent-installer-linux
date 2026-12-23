@@ -1,0 +1,20 @@
+{
+  "id": "inflection",
+  "name": "Inflection AI",
+  "website": "https://inflection.ai",
+  "logo": "inflection.svg",
+  "specialties": "Conversational assistant",
+  "products": [
+    {
+      "id": "pi",
+      "name": "Pi",
+      "type": "web",
+      "description": "Personal conversational assistant.",
+      "homepage": "https://pi.ai",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    }
+  ]
+}

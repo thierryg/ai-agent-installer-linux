@@ -1,0 +1,407 @@
+// SPDX-License-Identifier: MIT
+#include "ui/MainWindow.h"
+
+#include "core/Logger.h"
+#include "sessions/SessionIndex.h"
+
+#include <QApplication>
+#include <QCloseEvent>
+#include <QMenu>
+#include <QProgressBar>
+#include <QShortcut>
+#include <QStackedWidget>
+#include <QToolButton>
+
+namespace aam {
+namespace {
+
+constexpr int kCompactBelow = 980; ///< Window width under which the sidebar shows only icons.
+
+/// Analysis of the computer followed by the session index.
+struct SyncResult {
+    Result<SyncReport> report;
+    std::optional<Error> indexError;
+};
+
+} // namespace
+
+MainWindow::MainWindow(std::shared_ptr<AppContext> context) : m_context(std::move(context)) {
+    setWindowIcon(QIcon(findAppData("assets/icons/aam.svg")));
+    setMinimumSize(560, 480);
+    resize(1240, 820);
+    m_toastTimer.setSingleShot(true);
+    connect(&m_toastTimer, &QTimer::timeout, this, [this] { if (m_toast) m_toast->hide(); });
+    connect(&m_updateTimer, &QTimer::timeout, this, [this] { checkUpdates(); });
+    connect(new QShortcut(QKeySequence::HelpContents, this), &QShortcut::activated, this, [this] { navigate("help", m_current); });
+    connect(new QShortcut(QKeySequence::Refresh, this), &QShortcut::activated, this, [this] { synchronize(true); });
+    connect(&m_tasks, &TaskRunner::busyChanged, this, [this](bool busy) { if (m_busy) m_busy->setRange(0, busy ? 0 : 1); });
+    I18n::instance().setLanguage(m_context->settings.language);
+    Theme::apply(*qApp, m_context->settings.theme);
+    buildInterface();
+    buildTray();
+}
+
+void MainWindow::buildInterface() {
+    m_pages.clear();
+    m_navigation.clear();
+    m_wideOnly.clear();
+    setWindowTitle(QStringLiteral("AI Agent Manager"));
+    auto* root = new QWidget;
+    auto* layout = new QHBoxLayout(root);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_sidebar = new QFrame;
+    m_sidebar->setObjectName(QStringLiteral("sidebar"));
+    auto* outer = new QVBoxLayout(m_sidebar);
+    outer->setContentsMargins(0, 14, 0, 8);
+    outer->setSpacing(6);
+    auto* brand = new QHBoxLayout;
+    brand->setContentsMargins(16, 0, 10, 6);
+    auto* mark = new QLabel;
+    mark->setPixmap(windowIcon().pixmap(28, 28));
+    brand->addWidget(mark);
+    auto* name = makeLabel(QStringLiteral("AI Agent Manager"), "brand");
+    name->setWordWrap(false);
+    brand->addWidget(name, 1);
+    m_wideOnly.push_back(name);
+    outer->addLayout(brand);
+    auto* scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setStyleSheet(QStringLiteral("QScrollArea, #navigation { background: transparent; }"));
+    auto* list = new QWidget;
+    list->setObjectName(QStringLiteral("navigation"));
+    auto* column = new QVBoxLayout(list);
+    column->setContentsMargins(10, 0, 10, 0);
+    column->setSpacing(2);
+    m_stack = new QStackedWidget;
+    QString group;
+    std::vector<PageInfo> pages = pageRegistry();
+    if (m_context->settings.profile == u"enterprise") {
+        // The rules of the organization come first on a managed computer.
+        const auto policy = std::ranges::find(pages, QLatin1String("enterprise"), [](const PageInfo& p) { return QLatin1String(p.id); });
+        policy->group = "Overview";
+        std::rotate(pages.begin() + 2, policy, policy + 1);
+    }
+    for (const PageInfo& info : pages) {
+        if (group != QLatin1String(info.group)) {
+            group = QLatin1String(info.group);
+            auto* title = makeLabel(T(info.group), "navGroup");
+            column->addWidget(title);
+            m_wideOnly.push_back(title);
+        }
+        auto* button = new QToolButton;
+        button->setText(u' ' + T(info.title));
+        button->setToolTip(T(info.title));
+        button->setIcon(icon(QLatin1String(info.iconName), Theme::current().muted));
+        button->setIconSize({20, 20});
+        button->setCheckable(true);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        button->setFocusPolicy(Qt::StrongFocus);
+        const QString id = QLatin1String(info.id);
+        connect(button, &QToolButton::clicked, this, [this, id] { navigate(id); });
+        column->addWidget(button);
+        m_navigation.insert(id, button);
+    }
+    column->addStretch();
+    scroll->setWidget(list);
+    outer->addWidget(scroll, 1);
+    m_busy = new QProgressBar;
+    m_busy->setTextVisible(false);
+    m_busy->setRange(0, m_tasks.isBusy() ? 0 : 1);
+    m_busy->setFixedHeight(3);
+    m_busy->setStyleSheet(QStringLiteral("QProgressBar { min-height: 3px; max-height: 3px; border-radius: 0; background: transparent; }"));
+    outer->addWidget(m_busy);
+    layout->addWidget(m_sidebar);
+    layout->addWidget(m_stack, 1);
+
+    m_toast = new QFrame(root);
+    m_toast->setObjectName(QStringLiteral("toast"));
+    auto* message = new QHBoxLayout(m_toast);
+    message->setContentsMargins(16, 10, 18, 10);
+    message->addWidget(new QLabel);
+    message->addWidget(new QLabel);
+    m_toast->hide();
+    setCentralWidget(root);
+    m_compact = width() >= kCompactBelow; // Forces the first call to apply.
+    setCompact(!m_compact);
+}
+
+void MainWindow::setCompact(bool compact) {
+    if (m_compact == compact)
+        return;
+    m_compact = compact;
+    m_sidebar->setFixedWidth(compact ? 64 : 264);
+    for (QWidget* widget : m_wideOnly)
+        widget->setVisible(!compact);
+    for (QToolButton* button : std::as_const(m_navigation))
+        button->setToolButtonStyle(compact ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
+}
+
+void MainWindow::resizeEvent(QResizeEvent* event) {
+    QMainWindow::resizeEvent(event);
+    if (m_sidebar)
+        setCompact(width() < kCompactBelow);
+}
+
+void MainWindow::navigate(const QString& requested, const QString& argument) {
+    const auto info = std::ranges::find(pageRegistry(), requested, [](const PageInfo& p) { return QString::fromLatin1(p.id); });
+    if (info == pageRegistry().end())
+        return;
+    if (Page* current = m_pages.value(m_current); current && requested != m_current && !current->canLeave()) {
+        m_navigation[requested]->setChecked(false);
+        return;
+    }
+    Page*& page = m_pages[requested];
+    if (!page) {
+        page = info->create(*this);
+        m_stack->addWidget(page);
+    }
+    for (const PageInfo& other : pageRegistry()) {
+        const QString id = QLatin1String(other.id);
+        m_navigation[id]->setChecked(id == requested);
+        m_navigation[id]->setIcon(icon(QLatin1String(other.iconName), id == requested ? Theme::current().accent : Theme::current().muted));
+    }
+    m_current = requested;
+    m_stack->setCurrentWidget(page);
+    page->activate(argument);
+}
+
+void MainWindow::toast(const QString& text, const QString& state) {
+    auto* layout = static_cast<QHBoxLayout*>(m_toast->layout());
+    auto* mark = static_cast<QLabel*>(layout->itemAt(0)->widget());
+    auto* label = static_cast<QLabel*>(layout->itemAt(1)->widget());
+    const Theme& theme = Theme::current();
+    mark->setPixmap(icon(state == u"ok" ? "circle-check" : state == u"info" ? "info" : "triangle-alert", theme.window).pixmap(20, 20));
+    label->setTextFormat(Qt::PlainText);
+    label->setText(text);
+    label->setWordWrap(label->fontMetrics().horizontalAdvance(text) > width() - 200);
+    m_toast->setMaximumWidth(width() - 60);
+    m_toast->adjustSize();
+    QWidget* root = centralWidget();
+    m_toast->move((root->width() + m_sidebar->width() - m_toast->width()) / 2, root->height() - m_toast->height() - 24);
+    m_toast->raise();
+    m_toast->show();
+    m_toastTimer.start(state == u"ok" ? 3500 : 6000);
+}
+
+bool MainWindow::applySettings(const Settings& settings) {
+    if (const Status status = settings.save(m_context->paths.settingsFile()); !status) {
+        showError(this, status.error());
+        return false;
+    }
+    return reloadContext();
+}
+
+bool MainWindow::reloadContext() {
+    auto context = AppContext::create(m_context->paths);
+    if (!context) {
+        showError(this, context.error());
+        return false;
+    }
+    m_context = std::move(*context);
+    I18n::instance().setLanguage(m_context->settings.language);
+    Theme::apply(*qApp, m_context->settings.theme);
+    // The caller is often a widget of the interface that is about to be replaced.
+    const QString page = m_current;
+    m_current.clear();
+    QWidget* old = takeCentralWidget();
+    old->hide();
+    old->deleteLater();
+    buildInterface();
+    if (!page.isEmpty())
+        navigate(page);
+    fillTrayMenu();
+    if (m_updateTimer.isActive())
+        m_updateTimer.start(std::chrono::hours(m_context->settings.updateIntervalHours));
+    return true;
+}
+
+void MainWindow::invalidate() {
+    for (Page* page : std::as_const(m_pages))
+        page->invalidate();
+}
+
+void MainWindow::synchronize(bool popup, std::function<void()> done) {
+    if (m_synchronizing) {
+        toast(T("The analysis is already running"), "info");
+        return;
+    }
+    m_synchronizing = true;
+    const auto work = [context = m_context](const TaskContext& task) {
+        SyncResult result{context->discovery.synchronize(context->settings.repositories, task.scaled(0, 40)), {}};
+        if (!result.report)
+            return result;
+        task.report(T("Reading the sessions…"));
+        const auto index = SessionIndex::open(context->paths.sessionIndexFile());
+        if (!index) {
+            result.indexError = index.error();
+        } else if (const auto refreshed = (*index)->refresh(context->catalog, context->paths.home, task.scaled(40, 100)); !refreshed) {
+            result.indexError = refreshed.error();
+        } else {
+            for (const QString& warning : refreshed->warnings)
+                logWarning("sessions", warning);
+        }
+        return result;
+    };
+    const auto finished = [this, done = std::move(done), popup](SyncResult result) {
+        m_synchronizing = false;
+        if (result.report) {
+            m_sync = std::move(*result.report);
+            if (!m_sync->changes.empty())
+                logInfo("discovery", QStringLiteral("%1 changes made outside the application").arg(m_sync->changes.size()));
+        } else if (popup) {
+            showError(this, result.report.error());
+        } else {
+            logWarning("discovery", result.report.error().describe());
+        }
+        if (result.indexError && result.indexError->code != ErrorCode::Cancelled)
+            toast(result.indexError->message, "warning");
+        invalidate();
+        fillTrayMenu();
+        // The editor and the forms keep what the user is typing.
+        if (Page* page = m_pages.value(m_current); page && isVisible() && m_current != u"editor")
+            page->activate({});
+        if (done)
+            done();
+    };
+    if (popup)
+        ProgressDialog::run(m_tasks, QApplication::activeWindow() ? QApplication::activeWindow() : this, T("Analyzing this computer"), T("Looking for agents, editors, models, settings and past sessions. Nothing is modified."), work, finished);
+    else
+        m_tasks.run(this, work, finished);
+}
+
+void MainWindow::start() {
+    if (!m_sync)
+        synchronize(false);
+    QTimer::singleShot(20'000, this, [this] { checkUpdates(); });
+    m_updateTimer.start(std::chrono::hours(m_context->settings.updateIntervalHours));
+}
+
+void MainWindow::checkUpdates() {
+    if (!m_context->settings.updateChecksEnabled)
+        return;
+    m_tasks.run(this, [context = m_context](const TaskContext& task) {
+        std::vector<UpdateInfo> updates;
+        for (const Product* product : context->catalog.installable()) {
+            const auto status = context->agents.status(*product);
+            if (task.isCancelled() || !status || !status->installed)
+                continue;
+            if (const auto info = context->updates.check(*product, task); info && info->updateAvailable)
+                updates.push_back(*info);
+        }
+        return updates;
+    }, [this](const std::vector<UpdateInfo>& updates) {
+        QStringList names;
+        for (const UpdateInfo& info : updates) {
+            // One notification per version, not one per check.
+            const QString key = info.productId + u'@' + info.available;
+            if (m_notifiedVersions.contains(key))
+                continue;
+            m_notifiedVersions << key;
+            names << productName(m_context->catalog, info.productId) + u' ' + info.available;
+        }
+        if (m_tray)
+            m_tray->setIcon(QIcon(findAppData(updates.empty() ? "assets/icons/aam.svg" : "assets/icons/aam-attention.svg")));
+        if (!names.isEmpty())
+            notify(T("Updates available"), names.join(", "), "updates");
+    });
+}
+
+void MainWindow::notify(const QString& title, const QString& text, const QString& page) {
+    if (!m_context->settings.notificationsEnabled || !m_tray)
+        return;
+    m_notifiedPage = page;
+    m_tray->showMessage(title, text, windowIcon(), 10'000);
+}
+
+void MainWindow::buildTray() {
+    if (!QSystemTrayIcon::isSystemTrayAvailable())
+        return;
+    m_tray = new QSystemTrayIcon(windowIcon(), this);
+    m_tray->setToolTip(QStringLiteral("AI Agent Manager"));
+    m_trayMenu = std::make_unique<QMenu>();
+    m_tray->setContextMenu(m_trayMenu.get());
+    connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
+        if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
+            present();
+    });
+    connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+        present();
+        if (!m_notifiedPage.isEmpty())
+            navigate(m_notifiedPage);
+    });
+    fillTrayMenu();
+    m_tray->show();
+}
+
+void MainWindow::fillTrayMenu() {
+    if (!m_trayMenu)
+        return;
+    m_trayMenu->clear();
+    const auto page = [this](const QString& text, const char* id) {
+        m_trayMenu->addAction(text, this, [this, id] {
+            present();
+            navigate(QLatin1String(id));
+        });
+    };
+    page(T("Open"), "dashboard");
+    m_trayMenu->addSeparator();
+    if (m_sync) {
+        auto* agents = m_trayMenu->addMenu(T("Start an agent"));
+        for (const InventoryItem& item : m_sync->current.of("agent")) {
+            const Product* product = m_context->catalog.product(item.id);
+            if (!product || product->type != ProductType::Cli)
+                continue;
+            agents->addAction(QIcon(productLogo(m_context->catalog, item.id, 18)), product->name, this, [this, id = item.id] {
+                if (const Status status = m_context->resume.openAgent(id, m_context->paths.home, {}, m_context->terminal, m_context->system.desktop); !status) {
+                    present();
+                    showError(this, status.error());
+                }
+            });
+        }
+        agents->setEnabled(!agents->isEmpty());
+    }
+    page(T("Sessions"), "sessions");
+    page(T("Updates"), "updates");
+    page(T("Health check"), "sanity");
+    m_trayMenu->addAction(T("Analyze again"), this, [this] {
+        present();
+        synchronize(true);
+    });
+    m_trayMenu->addSeparator();
+    page(T("Settings"), "settings");
+    page(T("Help"), "help");
+    page(T("About"), "about");
+    m_trayMenu->addSeparator();
+    m_trayMenu->addAction(T("Quit"), qApp, [this] {
+        if (Page* current = m_pages.value(m_current); current && !current->canLeave())
+            return;
+        QApplication::quit();
+    });
+}
+
+void MainWindow::present() {
+    if (m_current.isEmpty())
+        navigate("dashboard");
+    setWindowState(windowState() & ~Qt::WindowMinimized);
+    show();
+    raise();
+    activateWindow();
+}
+
+void MainWindow::closeEvent(QCloseEvent* event) {
+    if (Page* current = m_pages.value(m_current); current && !current->canLeave()) {
+        event->ignore();
+        return;
+    }
+    event->accept();
+    // Without a tray icon, a hidden window could not be reached again.
+    if (!m_tray)
+        QApplication::quit();
+}
+
+} // namespace aam

@@ -1,0 +1,62 @@
+{
+  "id": "zai",
+  "name": "Z.ai (Zhipu AI)",
+  "website": "https://z.ai",
+  "logo": "zai.svg",
+  "specialties": "Language models, programming, agents",
+  "products": [
+    {
+      "id": "zai-chat",
+      "name": "Z.ai Chat",
+      "type": "web",
+      "description": "Conversational assistant for the GLM models.",
+      "homepage": "https://chat.z.ai",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "glm-api",
+      "name": "GLM API",
+      "type": "api",
+      "description": "GLM models over HTTPS.",
+      "homepage": "https://docs.z.ai",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "ZAI_API_KEY"
+        ],
+        "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+      }
+    },
+    {
+      "id": "zai-sdk",
+      "name": "Z.ai SDK",
+      "type": "sdk",
+      "description": "Python SDK for the GLM models.",
+      "homepage": "https://pypi.org/project/zai-sdk",
+      "install": {
+        "kind": "pypi",
+        "package": "zai-sdk",
+        "minPython": "3.8",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "ZAI_API_KEY"
+        ],
+        "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+      }
+    }
+  ]
+}

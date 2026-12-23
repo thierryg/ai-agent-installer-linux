@@ -1,0 +1,248 @@
+{
+  "id": "anthropic",
+  "name": "Anthropic",
+  "website": "https://www.anthropic.com",
+  "logo": "anthropic.svg",
+  "specialties": "Reasoning, programming, autonomous agents",
+  "products": [
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "type": "cli",
+      "description": "Agentic coding tool for the terminal.",
+      "homepage": "https://code.claude.com",
+      "documentation": "https://code.claude.com/docs",
+      "changelog": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md",
+      "install": {
+        "kind": "npm",
+        "package": "@anthropic-ai/claude-code",
+        "binary": "claude",
+        "minNode": "18.0.0"
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "subscription",
+          "team",
+          "enterprise",
+          "cloud"
+        ],
+        "apiKeyEnv": [
+          "ANTHROPIC_API_KEY"
+        ],
+        "keyUrl": "https://platform.claude.com/settings/keys",
+        "testUrl": "https://api.anthropic.com/v1/models",
+        "testHeader": "x-api-key",
+        "testValue": "{key}",
+        "login": [
+          "auth",
+          "login"
+        ]
+      },
+      "files": {
+        "home": ".claude",
+        "homeEnv": "CLAUDE_CONFIG_DIR",
+        "userInstructions": ".claude/CLAUDE.md",
+        "projectInstructions": "CLAUDE.md",
+        "userSkills": ".claude/skills",
+        "projectSkills": ".claude/skills",
+        "userCommands": ".claude/commands",
+        "projectCommands": ".claude/commands",
+        "userAgents": ".claude/agents",
+        "projectAgents": ".claude/agents",
+        "userSettings": ".claude/settings.json",
+        "projectSettings": ".claude/settings.json",
+        "userMcp": ".claude.json",
+        "projectMcp": ".mcp.json",
+        "mcpKey": "mcpServers"
+      },
+      "hooks": {
+        "dialect": "nested",
+        "userFile": ".claude/settings.json",
+        "projectFile": ".claude/settings.json",
+        "timeoutUnitMs": 1000,
+        "events": [
+          "PreToolUse",
+          "PostToolUse",
+          "PostToolUseFailure",
+          "PostToolBatch",
+          "PermissionRequest",
+          "PermissionDenied",
+          "UserPromptSubmit",
+          "UserPromptExpansion",
+          "SessionStart",
+          "SessionEnd",
+          "Setup",
+          "InstructionsLoaded",
+          "SubagentStart",
+          "SubagentStop",
+          "TaskCreated",
+          "TaskCompleted",
+          "Stop",
+          "StopFailure",
+          "Interrupt",
+          "Notification",
+          "MessageDisplay",
+          "TeammateIdle",
+          "ConfigChange",
+          "CwdChanged",
+          "DirectoryAdded",
+          "FileChanged",
+          "WorktreeCreate",
+          "WorktreeRemove",
+          "PreCompact",
+          "PostCompact",
+          "PreModelSwitch",
+          "PostModelSwitch",
+          "PreSkillShellCommand",
+          "Elicitation",
+          "ElicitationResult"
+        ]
+      },
+      "sessions": {
+        "format": "claude",
+        "directory": ".claude/projects",
+        "resume": [
+          "--resume",
+          "{id}"
+        ],
+        "fork": [
+          "--resume",
+          "{id}",
+          "--fork-session"
+        ],
+        "web": [
+          "--resume",
+          "{id}",
+          "--remote-control"
+        ],
+        "webUrl": "https://claude.ai/code"
+      },
+      "backup": {
+        "instructions": [
+          ".claude/output-styles/",
+          ".claude/rules/",
+          ".claude/themes/",
+          ".claude/workflows/"
+        ],
+        "settings": [
+          ".claude/settings.local.json",
+          ".claude/keybindings.json",
+          ".claude/plugins/installed_plugins.json",
+          ".claude/plugins/known_marketplaces.json",
+          ".claude/plugins/blocklist.json",
+          ".claude/plugins/marketplaces/",
+          ".claude/plugins/cache/",
+          ".claude/plugins/store/",
+          ".claude/plugins/synced/",
+          ".claude/plugins/data/"
+        ],
+        "memories": [
+          ".claude/plans/",
+          ".claude/agent-memory/"
+        ],
+        "hooks": [
+          ".claude/hooks/",
+          ".claude/*.sh",
+          ".claude/*.py",
+          ".claude/*.js",
+          ".claude/*.mjs"
+        ],
+        "sessions": [
+          ".claude/projects/",
+          ".claude/history.jsonl",
+          ".claude/file-history/",
+          ".claude/paste-cache/",
+          ".claude/todos/",
+          ".claude/tasks/"
+        ]
+      }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://claude.ai",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      },
+      "auth": {
+        "methods": [
+          "subscription",
+          "team",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "claude-desktop",
+      "name": "Claude Desktop",
+      "type": "desktop",
+      "description": "Desktop application, Linux beta.",
+      "homepage": "https://code.claude.com/docs/en/desktop-linux",
+      "install": {
+        "kind": "none",
+        "note": "Official apt repository for Ubuntu 22.04+ and Debian 12+: follow the vendor page.",
+        "binary": "claude-desktop"
+      },
+      "auth": {
+        "methods": [
+          "subscription",
+          "team",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "claude-api",
+      "name": "Claude API",
+      "type": "api",
+      "description": "Claude models over HTTPS.",
+      "homepage": "https://platform.claude.com",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "ANTHROPIC_API_KEY"
+        ],
+        "keyUrl": "https://platform.claude.com/settings/keys",
+        "testUrl": "https://api.anthropic.com/v1/models",
+        "testHeader": "x-api-key",
+        "testValue": "{key}"
+      }
+    },
+    {
+      "id": "claude-agent-sdk",
+      "name": "Claude Agent SDK",
+      "type": "sdk",
+      "description": "Python SDK built on Claude Code.",
+      "homepage": "https://github.com/anthropics/claude-agent-sdk-python",
+      "install": {
+        "kind": "pypi",
+        "package": "claude-agent-sdk",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "changelog": "https://api.github.com/repos/anthropics/claude-agent-sdk-python/releases?per_page=40",
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "ANTHROPIC_API_KEY"
+        ],
+        "keyUrl": "https://platform.claude.com/settings/keys",
+        "testUrl": "https://api.anthropic.com/v1/models",
+        "testHeader": "x-api-key",
+        "testValue": "{key}"
+      }
+    }
+  ]
+}

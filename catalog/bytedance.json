@@ -1,0 +1,66 @@
+{
+  "id": "bytedance",
+  "name": "ByteDance",
+  "website": "https://www.bytedance.com",
+  "logo": "bytedance.svg",
+  "specialties": "Agents, multimodal, automation",
+  "products": [
+    {
+      "id": "agent-tars",
+      "name": "Agent TARS",
+      "type": "cli",
+      "description": "Multimodal agent for the browser and the terminal.",
+      "homepage": "https://agent-tars.com",
+      "install": {
+        "kind": "npm",
+        "package": "@agent-tars/cli",
+        "binary": "agent-tars",
+        "minNode": "22.15.0"
+      }
+    },
+    {
+      "id": "doubao",
+      "name": "Doubao",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://www.doubao.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "coze",
+      "name": "Coze",
+      "type": "web",
+      "description": "Agent building platform.",
+      "homepage": "https://www.coze.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "coze-sdk",
+      "name": "Coze SDK",
+      "type": "sdk",
+      "description": "Python client for the Coze API.",
+      "homepage": "https://pypi.org/project/cozepy",
+      "install": {
+        "kind": "pypi",
+        "package": "cozepy",
+        "minPython": "3.8",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "COZE_API_TOKEN"
+        ],
+        "keyUrl": "https://www.coze.com/open/oauth/pats"
+      }
+    }
+  ]
+}

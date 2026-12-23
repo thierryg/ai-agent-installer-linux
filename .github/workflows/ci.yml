@@ -1,0 +1,31 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        target: [test, check-leaks]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make deps-dev
+      - run: make ${{ matrix.target }}
+        env:
+          QT_QPA_PLATFORM: offscreen
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck desktop-file-utils
+      - run: make lint
+  distributions:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "debian:13", "ubuntu:22.04", "fedora:latest", "rockylinux/rockylinux:9", "gentoo/stage3:amd64-desktop-openrc"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: LOGS=logs tests/scripts/test_distros.sh ${{ matrix.image }} || { tail -50 logs/*.log; exit 1; }

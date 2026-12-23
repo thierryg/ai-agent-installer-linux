@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+include(GoogleTest)
+file(GLOB CORE_TESTS CONFIGURE_DEPENDS unit/*.cpp)
+add_executable(aam_tests ${CORE_TESTS})
+target_include_directories(aam_tests PRIVATE unit)
+target_link_libraries(aam_tests PRIVATE aamcore GTest::gtest)
+gtest_discover_tests(aam_tests DISCOVERY_TIMEOUT 60)
+
+file(GLOB UI_TESTS CONFIGURE_DEPENDS ui/*.cpp)
+if(UI_TESTS AND TARGET aamui)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    add_executable(aam_ui_tests ${UI_TESTS})
+    target_link_libraries(aam_ui_tests PRIVATE aamui Qt6::Test GTest::gtest)
+    gtest_discover_tests(aam_ui_tests DISCOVERY_TIMEOUT 60 PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300)
+endif()
+
+add_test(NAME scripts COMMAND ${CMAKE_SOURCE_DIR}/tests/scripts/test_scripts.sh ${CMAKE_BINARY_DIR}/scripts-build WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(scripts PROPERTIES TIMEOUT 900 LABELS slow)
+add_test(NAME cli COMMAND ${CMAKE_SOURCE_DIR}/tests/scripts/test_cli.sh $<TARGET_FILE:aamctl>)
+set_tests_properties(cli PROPERTIES TIMEOUT 300)
+add_test(NAME translations COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/i18n.py check)

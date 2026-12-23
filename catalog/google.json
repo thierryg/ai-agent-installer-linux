@@ -1,0 +1,192 @@
+{
+  "id": "google",
+  "name": "Google DeepMind",
+  "website": "https://deepmind.google",
+  "logo": "google.svg",
+  "specialties": "Multimodal, research, development",
+  "products": [
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI",
+      "type": "cli",
+      "description": "Terminal agent for Gemini models.",
+      "homepage": "https://github.com/google-gemini/gemini-cli",
+      "documentation": "https://geminicli.com/docs",
+      "changelog": "https://api.github.com/repos/google-gemini/gemini-cli/releases?per_page=40",
+      "install": {
+        "kind": "npm",
+        "package": "@google/gemini-cli",
+        "binary": "gemini",
+        "minNode": "20.0.0",
+        "note": "Since June 2026, reserved for Code Assist Standard and Enterprise licenses and paid API keys."
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "enterprise",
+          "cloud"
+        ],
+        "apiKeyEnv": [
+          "GEMINI_API_KEY"
+        ],
+        "keyUrl": "https://aistudio.google.com/apikey",
+        "testUrl": "https://generativelanguage.googleapis.com/v1beta/models",
+        "testHeader": "x-goog-api-key",
+        "testValue": "{key}"
+      },
+      "files": {
+        "home": ".gemini",
+        "userInstructions": ".gemini/GEMINI.md",
+        "projectInstructions": "GEMINI.md",
+        "userSkills": ".gemini/skills",
+        "projectSkills": ".gemini/skills",
+        "userCommands": ".gemini/commands",
+        "projectCommands": ".gemini/commands",
+        "userAgents": ".gemini/agents",
+        "projectAgents": ".gemini/agents",
+        "userSettings": ".gemini/settings.json",
+        "projectSettings": ".gemini/settings.json",
+        "userMcp": ".gemini/settings.json",
+        "projectMcp": ".gemini/settings.json",
+        "mcpKey": "mcpServers"
+      },
+      "hooks": {
+        "dialect": "nested",
+        "userFile": ".gemini/settings.json",
+        "projectFile": ".gemini/settings.json",
+        "timeoutUnitMs": 1,
+        "events": [
+          "BeforeTool",
+          "AfterTool",
+          "BeforeAgent",
+          "AfterAgent",
+          "BeforeModel",
+          "AfterModel",
+          "BeforeToolSelection",
+          "SessionStart",
+          "SessionEnd",
+          "PreCompress",
+          "Notification"
+        ]
+      },
+      "sessions": {
+        "format": "gemini",
+        "directory": ".gemini/tmp",
+        "resume": [
+          "--resume",
+          "{id}"
+        ]
+      },
+      "backup": {
+        "settings": [
+          ".gemini/keybindings.json",
+          ".gemini/extensions/",
+          ".gemini/policies/"
+        ],
+        "hooks": [
+          ".gemini/hooks/",
+          ".gemini/*.sh",
+          ".gemini/*.py"
+        ]
+      }
+    },
+    {
+      "id": "antigravity-cli",
+      "name": "Antigravity CLI",
+      "type": "cli",
+      "description": "Terminal agent for personal Google accounts.",
+      "homepage": "https://antigravity.google",
+      "install": {
+        "kind": "none",
+        "binary": "agy",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://gemini.google.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      },
+      "auth": {
+        "methods": [
+          "subscription",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "jules",
+      "name": "Jules Tools",
+      "type": "cli",
+      "description": "Command line of the Jules asynchronous coding agent.",
+      "homepage": "https://jules.google",
+      "install": {
+        "kind": "npm",
+        "package": "@google/jules",
+        "binary": "jules",
+        "minNode": "18.0.0"
+      },
+      "auth": {
+        "methods": [
+          "subscription"
+        ],
+        "login": [
+          "login"
+        ]
+      }
+    },
+    {
+      "id": "gemini-api",
+      "name": "Gemini API",
+      "type": "api",
+      "description": "Gemini models over HTTPS.",
+      "homepage": "https://ai.google.dev",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "GEMINI_API_KEY"
+        ],
+        "keyUrl": "https://aistudio.google.com/apikey",
+        "testUrl": "https://generativelanguage.googleapis.com/v1beta/models",
+        "testHeader": "x-goog-api-key",
+        "testValue": "{key}"
+      }
+    },
+    {
+      "id": "google-genai",
+      "name": "Google Gen AI SDK",
+      "type": "sdk",
+      "description": "Python SDK for the Gemini API.",
+      "homepage": "https://github.com/googleapis/python-genai",
+      "install": {
+        "kind": "pypi",
+        "package": "google-genai",
+        "minPython": "3.11",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "GEMINI_API_KEY"
+        ],
+        "keyUrl": "https://aistudio.google.com/apikey",
+        "testUrl": "https://generativelanguage.googleapis.com/v1beta/models",
+        "testHeader": "x-goog-api-key",
+        "testValue": "{key}"
+      }
+    }
+  ]
+}

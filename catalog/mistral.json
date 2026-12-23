@@ -1,0 +1,131 @@
+{
+  "id": "mistral",
+  "name": "Mistral AI",
+  "website": "https://mistral.ai",
+  "logo": "mistral.svg",
+  "specialties": "European AI, open models, agents",
+  "products": [
+    {
+      "id": "mistral-vibe",
+      "name": "Mistral Vibe",
+      "type": "cli",
+      "description": "Coding agent for the terminal.",
+      "homepage": "https://github.com/mistralai/mistral-vibe",
+      "documentation": "https://docs.mistral.ai/vibe/code/cli",
+      "changelog": "https://raw.githubusercontent.com/mistralai/mistral-vibe/main/CHANGELOG.md",
+      "install": {
+        "kind": "pypi",
+        "package": "mistral-vibe",
+        "binary": "vibe",
+        "minPython": "3.12",
+        "python": "3.13"
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "subscription"
+        ],
+        "apiKeyEnv": [
+          "MISTRAL_API_KEY"
+        ],
+        "keyUrl": "https://console.mistral.ai/api-keys",
+        "testUrl": "https://api.mistral.ai/v1/models",
+        "login": [
+          "--setup"
+        ]
+      },
+      "files": {
+        "home": ".vibe",
+        "homeEnv": "VIBE_HOME",
+        "userInstructions": ".vibe/AGENTS.md",
+        "projectInstructions": "AGENTS.md",
+        "userSkills": ".vibe/skills",
+        "projectSkills": ".vibe/skills",
+        "userAgents": ".vibe/agents",
+        "projectAgents": ".vibe/agents",
+        "userSettings": ".vibe/config.toml",
+        "projectSettings": ".vibe/config.toml"
+      },
+      "sessions": {
+        "format": "vibe",
+        "directory": ".vibe/logs/session",
+        "resume": [
+          "--resume",
+          "{id}"
+        ]
+      },
+      "backup": {
+        "instructions": [
+          ".vibe/prompts/"
+        ],
+        "hooks": [
+          ".vibe/hooks/",
+          ".vibe/*.sh",
+          ".vibe/*.py"
+        ]
+      }
+    },
+    {
+      "id": "le-chat",
+      "name": "Le Chat",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://chat.mistral.ai",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      },
+      "auth": {
+        "methods": [
+          "subscription",
+          "team",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "mistral-api",
+      "name": "Mistral API",
+      "type": "api",
+      "description": "Mistral Large, Codestral and other models over HTTPS.",
+      "homepage": "https://docs.mistral.ai",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "MISTRAL_API_KEY"
+        ],
+        "keyUrl": "https://console.mistral.ai/api-keys",
+        "testUrl": "https://api.mistral.ai/v1/models"
+      }
+    },
+    {
+      "id": "mistral-sdk",
+      "name": "Mistral SDK",
+      "type": "sdk",
+      "description": "Python client for the Mistral API.",
+      "homepage": "https://github.com/mistralai/client-python",
+      "install": {
+        "kind": "pypi",
+        "package": "mistralai",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "MISTRAL_API_KEY"
+        ],
+        "keyUrl": "https://console.mistral.ai/api-keys",
+        "testUrl": "https://api.mistral.ai/v1/models"
+      }
+    }
+  ]
+}

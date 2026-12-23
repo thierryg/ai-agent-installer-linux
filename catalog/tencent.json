@@ -1,0 +1,36 @@
+{
+  "id": "tencent",
+  "name": "Tencent AI",
+  "website": "https://www.tencent.com",
+  "logo": "tencent.svg",
+  "specialties": "Multimodal, assistants",
+  "products": [
+    {
+      "id": "hunyuan",
+      "name": "Hunyuan",
+      "type": "api",
+      "description": "Models hosted on Tencent Cloud.",
+      "homepage": "https://hunyuan.tencent.com",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "cloud"
+        ]
+      }
+    },
+    {
+      "id": "yuanbao",
+      "name": "Yuanbao",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://yuanbao.tencent.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    }
+  ]
+}

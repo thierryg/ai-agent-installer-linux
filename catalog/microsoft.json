@@ -1,0 +1,61 @@
+{
+  "id": "microsoft",
+  "name": "Microsoft AI",
+  "website": "https://www.microsoft.com/ai",
+  "logo": "microsoft.svg",
+  "specialties": "Enterprise AI, agents, productivity",
+  "products": [
+    {
+      "id": "microsoft-copilot",
+      "name": "Microsoft Copilot",
+      "type": "web",
+      "description": "Assistant for Microsoft 365 and the web.",
+      "homepage": "https://copilot.microsoft.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      },
+      "auth": {
+        "methods": [
+          "subscription",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "azure-ai-foundry",
+      "name": "Azure AI Foundry",
+      "type": "api",
+      "description": "Models and agents hosted on Azure.",
+      "homepage": "https://ai.azure.com",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "cloud",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "azure-ai-projects",
+      "name": "Azure AI Projects SDK",
+      "type": "sdk",
+      "description": "Python client for Azure AI Foundry.",
+      "homepage": "https://pypi.org/project/azure-ai-projects",
+      "install": {
+        "kind": "pypi",
+        "package": "azure-ai-projects",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "cloud"
+        ]
+      }
+    }
+  ]
+}

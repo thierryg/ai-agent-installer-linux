@@ -1,0 +1,187 @@
+{
+  "id": "openai",
+  "name": "OpenAI",
+  "website": "https://openai.com",
+  "logo": "openai.svg",
+  "specialties": "General-purpose AI, reasoning, programming, agents",
+  "products": [
+    {
+      "id": "codex",
+      "name": "Codex CLI",
+      "type": "cli",
+      "description": "Coding agent for the terminal.",
+      "homepage": "https://github.com/openai/codex",
+      "documentation": "https://learn.chatgpt.com/docs/developer-commands",
+      "changelog": "https://api.github.com/repos/openai/codex/releases?per_page=40",
+      "install": {
+        "kind": "npm",
+        "package": "@openai/codex",
+        "binary": "codex",
+        "minNode": "16.0.0"
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "subscription",
+          "team",
+          "enterprise"
+        ],
+        "apiKeyEnv": [
+          "OPENAI_API_KEY"
+        ],
+        "keyUrl": "https://platform.openai.com/api-keys",
+        "testUrl": "https://api.openai.com/v1/models",
+        "login": [
+          "login"
+        ]
+      },
+      "files": {
+        "home": ".codex",
+        "homeEnv": "CODEX_HOME",
+        "userInstructions": ".codex/AGENTS.md",
+        "projectInstructions": "AGENTS.md",
+        "userSkills": ".agents/skills",
+        "projectSkills": ".agents/skills",
+        "userCommands": ".codex/prompts",
+        "userAgents": ".codex/agents",
+        "projectAgents": ".codex/agents",
+        "userSettings": ".codex/config.toml",
+        "projectSettings": ".codex/config.toml"
+      },
+      "hooks": {
+        "dialect": "nested",
+        "userFile": ".codex/hooks.json",
+        "projectFile": ".codex/hooks.json",
+        "timeoutUnitMs": 1000,
+        "events": [
+          "PreToolUse",
+          "PostToolUse",
+          "PermissionRequest",
+          "UserPromptSubmit",
+          "SessionStart",
+          "SessionEnd",
+          "SubagentStart",
+          "SubagentStop",
+          "Stop",
+          "Interrupt",
+          "PreCompact",
+          "PostCompact",
+          "PreModelRequest",
+          "PostModelRequest"
+        ]
+      },
+      "sessions": {
+        "format": "codex",
+        "directory": ".codex/sessions",
+        "resume": [
+          "resume",
+          "{id}"
+        ],
+        "fork": [
+          "fork",
+          "{id}"
+        ]
+      },
+      "backup": {
+        "instructions": [
+          ".codex/AGENTS.override.md",
+          ".codex/prompts/",
+          ".codex/rules/"
+        ],
+        "memories": [
+          ".codex/memories/"
+        ],
+        "hooks": [
+          ".codex/hooks/",
+          ".codex/*.sh",
+          ".codex/*.py"
+        ],
+        "sessions": [
+          ".codex/history.jsonl"
+        ]
+      }
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://chatgpt.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      },
+      "auth": {
+        "methods": [
+          "subscription",
+          "team",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "chatgpt-desktop",
+      "name": "ChatGPT desktop",
+      "type": "desktop",
+      "description": "Desktop application, Linux preview.",
+      "homepage": "https://learn.chatgpt.com/docs/linux/linux-app",
+      "install": {
+        "kind": "none",
+        "note": "Official .deb and .rpm packages exist for Ubuntu 24.04+, Debian 13 and Fedora 43+: follow the vendor page.",
+        "binary": "chatgpt"
+      },
+      "auth": {
+        "methods": [
+          "subscription",
+          "team",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "openai-api",
+      "name": "OpenAI API",
+      "type": "api",
+      "description": "GPT models over HTTPS.",
+      "homepage": "https://platform.openai.com",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "OPENAI_API_KEY"
+        ],
+        "keyUrl": "https://platform.openai.com/api-keys",
+        "testUrl": "https://api.openai.com/v1/models"
+      }
+    },
+    {
+      "id": "openai-agents-sdk",
+      "name": "OpenAI Agents SDK",
+      "type": "sdk",
+      "description": "Python framework for agents.",
+      "homepage": "https://github.com/openai/openai-agents-python",
+      "install": {
+        "kind": "pypi",
+        "package": "openai-agents",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "changelog": "https://api.github.com/repos/openai/openai-agents-python/releases?per_page=40",
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "OPENAI_API_KEY"
+        ],
+        "keyUrl": "https://platform.openai.com/api-keys",
+        "testUrl": "https://api.openai.com/v1/models"
+      }
+    }
+  ]
+}

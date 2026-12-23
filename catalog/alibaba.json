@@ -1,0 +1,156 @@
+{
+  "id": "alibaba",
+  "name": "Alibaba Cloud",
+  "website": "https://www.alibabacloud.com",
+  "logo": "alibaba.svg",
+  "specialties": "Language models, agents, open models",
+  "products": [
+    {
+      "id": "qwen-code",
+      "name": "Qwen Code",
+      "type": "cli",
+      "description": "Coding agent for the terminal.",
+      "homepage": "https://github.com/QwenLM/qwen-code",
+      "documentation": "https://qwenlm.github.io/qwen-code-docs",
+      "changelog": "https://raw.githubusercontent.com/QwenLM/qwen-code/main/CHANGELOG.md",
+      "install": {
+        "kind": "npm",
+        "package": "@qwen-code/qwen-code",
+        "binary": "qwen",
+        "minNode": "22.0.0"
+      },
+      "auth": {
+        "methods": [
+          "api_key",
+          "subscription",
+          "team"
+        ],
+        "apiKeyEnv": [
+          "OPENAI_API_KEY"
+        ],
+        "keyUrl": "https://modelstudio.console.alibabacloud.com"
+      },
+      "files": {
+        "home": ".qwen",
+        "homeEnv": "QWEN_HOME",
+        "userInstructions": ".qwen/QWEN.md",
+        "projectInstructions": "QWEN.md",
+        "userSkills": ".qwen/skills",
+        "projectSkills": ".qwen/skills",
+        "userCommands": ".qwen/commands",
+        "projectCommands": ".qwen/commands",
+        "userAgents": ".qwen/agents",
+        "projectAgents": ".qwen/agents",
+        "userSettings": ".qwen/settings.json",
+        "projectSettings": ".qwen/settings.json",
+        "userMcp": ".qwen/settings.json",
+        "projectMcp": ".qwen/settings.json",
+        "mcpKey": "mcpServers"
+      },
+      "hooks": {
+        "dialect": "nested",
+        "userFile": ".qwen/settings.json",
+        "projectFile": ".qwen/settings.json",
+        "timeoutUnitMs": 1000,
+        "events": [
+          "PreToolUse",
+          "PostToolUse",
+          "PostToolUseFailure",
+          "PostToolBatch",
+          "PermissionRequest",
+          "PermissionDenied",
+          "UserPromptSubmit",
+          "UserPromptExpansion",
+          "SessionStart",
+          "SessionEnd",
+          "SessionDelete",
+          "SubagentStart",
+          "SubagentStop",
+          "Stop",
+          "StopFailure",
+          "Notification",
+          "MessageDisplay",
+          "PreCompact",
+          "PostCompact",
+          "TodoCreated",
+          "TodoCompleted",
+          "InstructionsLoaded",
+          "FileChanged"
+        ]
+      },
+      "sessions": {
+        "format": "qwen",
+        "directory": ".qwen/projects",
+        "resume": [
+          "--resume",
+          "{id}"
+        ],
+        "fork": [
+          "--resume",
+          "{id}",
+          "--fork-session"
+        ],
+        "web": [
+          "serve",
+          "--open"
+        ]
+      },
+      "backup": {
+        "settings": [
+          ".qwen/keybindings.json",
+          ".qwen/extensions/"
+        ],
+        "hooks": [
+          ".qwen/hooks/",
+          ".qwen/*.sh",
+          ".qwen/*.py"
+        ]
+      }
+    },
+    {
+      "id": "qwen-chat",
+      "name": "Qwen Chat",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://chat.qwen.ai",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "qwen-agent",
+      "name": "Qwen-Agent",
+      "type": "framework",
+      "description": "Python framework for agents.",
+      "homepage": "https://github.com/QwenLM/Qwen-Agent",
+      "install": {
+        "kind": "pypi",
+        "package": "qwen-agent",
+        "minPython": "3.10",
+        "maxPython": "3.13",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "DASHSCOPE_API_KEY"
+        ],
+        "keyUrl": "https://modelstudio.console.alibabacloud.com"
+      }
+    },
+    {
+      "id": "qwen-models",
+      "name": "Qwen open models",
+      "type": "model",
+      "description": "Open-weight models.",
+      "homepage": "https://huggingface.co/Qwen",
+      "install": {
+        "kind": "none",
+        "note": "Model weights: run them with a local engine such as Ollama or llama.cpp."
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+AI Agent Manager - third-party notices
+
+Provider logos (assets/logos/)
+  Vector files come from LobeHub Icons (https://github.com/lobehub/lobe-icons, MIT License,
+  Copyright (c) LobeHub) and, for Naver, from Simple Icons (https://simpleicons.org, CC0 1.0).
+  The logos and product names themselves are trademarks of their respective owners. They are
+  used only to identify the products; no endorsement is implied, and the MIT License of this
+  project does not grant any right to them. To ship without a logo, delete its SVG file: the
+  application then falls back to assets/logos/generic.svg.
+
+User interface icons (assets/ui/)
+  Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
+
+Libraries (dynamically linked, not bundled)
+  Qt 6         LGPL-3.0       https://www.qt.io
+  SQLite       Public domain  https://www.sqlite.org
+  libsecret    LGPL-2.1+      https://gitlab.gnome.org/GNOME/libsecret
+  libarchive   BSD-2-Clause   https://www.libarchive.org
+  GoogleTest   BSD-3-Clause   https://github.com/google/googletest (tests only)

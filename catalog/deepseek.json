@@ -1,0 +1,52 @@
+{
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "website": "https://www.deepseek.com",
+  "logo": "deepseek.svg",
+  "specialties": "Reasoning, programming",
+  "products": [
+    {
+      "id": "deepseek-chat",
+      "name": "DeepSeek",
+      "type": "web",
+      "description": "Conversational assistant.",
+      "homepage": "https://chat.deepseek.com",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "deepseek-api",
+      "name": "DeepSeek API",
+      "type": "api",
+      "description": "V-series and R-series models over HTTPS.",
+      "homepage": "https://api-docs.deepseek.com",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "DEEPSEEK_API_KEY"
+        ],
+        "keyUrl": "https://platform.deepseek.com/api_keys",
+        "testUrl": "https://api.deepseek.com/models"
+      }
+    },
+    {
+      "id": "deepseek-models",
+      "name": "DeepSeek open models",
+      "type": "model",
+      "description": "Open-weight models.",
+      "homepage": "https://huggingface.co/deepseek-ai",
+      "install": {
+        "kind": "none",
+        "note": "Model weights: run them with a local engine such as Ollama or llama.cpp."
+      }
+    }
+  ]
+}

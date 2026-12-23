@@ -1,0 +1,35 @@
+.TH AAMCTL 1 "December 2026" "AI Agent Manager 1.0.0" "User Commands"
+.SH NAME
+aamctl \- manage AI agents from the command line
+.SH SYNOPSIS
+.B aamctl
+\fICOMMAND\fR [\fIOPTIONS\fR]
+.SH COMMANDS
+.TP
+.B list, install, uninstall, rollback, run, updates, check, scan
+Manage the agents, start them with their credentials and settings, and analyze the computer.
+.TP
+.B sessions list | stats | show | resume
+Search, measure, read and resume past sessions.
+.TP
+.B repository scan | setup | deploy-hooks
+Analyze and prepare a Git repository.
+.TP
+.B export, import
+Move the configuration to another computer, as a .zip or .tar.gz archive.
+.TP
+.B audit
+Print the audit journal.
+.PP
+Run \fBaamctl \-\-help\fR for every option.
+.SH ENVIRONMENT
+.TP
+.B AAM_PASSPHRASE
+Encrypts a ZIP export, or decrypts an import.
+.TP
+.B AAM_DEBUG
+Set to 1 for detailed messages, like \-\-debug.
+.SH EXIT STATUS
+0 success, 1 failure, 2 invalid usage, 10 updates available (updates \-\-exit\-code).
+.SH SEE ALSO
+.BR aam (1)

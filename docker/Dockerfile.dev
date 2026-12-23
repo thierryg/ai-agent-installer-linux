@@ -1,0 +1,14 @@
+# Development and CI image: reference toolchain (GCC 12, Qt 6.2) for AI Agent Manager.
+# SPDX-License-Identifier: MIT
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      g++-12 cmake ninja-build make pkg-config git ca-certificates curl \
+      qt6-base-dev libqt6svg6-dev libgl1-mesa-dev libvulkan-dev qt6-qpa-plugins \
+      libsecret-1-dev libsqlite3-dev libarchive-dev libgtest-dev libgmock-dev \
+      gcovr xvfb dbus fonts-noto-core fonts-noto-cjk python3 python3-venv \
+      desktop-file-utils shellcheck bubblewrap clang-format \
+ && update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-12 100 \
+ && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 100 \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /src

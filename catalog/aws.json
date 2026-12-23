@@ -1,0 +1,96 @@
+{
+  "id": "aws",
+  "name": "Amazon AWS",
+  "website": "https://aws.amazon.com/ai",
+  "logo": "aws.svg",
+  "specialties": "Cloud infrastructure and agents",
+  "products": [
+    {
+      "id": "aws-cli",
+      "name": "AWS CLI",
+      "type": "cli",
+      "description": "Command line for Bedrock and every AWS service.",
+      "homepage": "https://aws.amazon.com/cli",
+      "install": {
+        "kind": "pypi",
+        "package": "awscli",
+        "binary": "aws",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "cloud",
+          "enterprise"
+        ],
+        "login": [
+          "configure",
+          "sso"
+        ]
+      }
+    },
+    {
+      "id": "kiro-cli",
+      "name": "Kiro CLI",
+      "type": "cli",
+      "description": "Terminal agent of the Kiro editor.",
+      "homepage": "https://kiro.dev",
+      "install": {
+        "kind": "none",
+        "binary": "kiro-cli",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "bedrock",
+      "name": "Amazon Bedrock",
+      "type": "api",
+      "description": "Managed access to foundation models.",
+      "homepage": "https://aws.amazon.com/bedrock",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "cloud",
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "id": "bedrock-agentcore",
+      "name": "Bedrock AgentCore SDK",
+      "type": "sdk",
+      "description": "Python SDK to deploy and run agents.",
+      "homepage": "https://github.com/aws/bedrock-agentcore-sdk-python",
+      "install": {
+        "kind": "pypi",
+        "package": "bedrock-agentcore",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "cloud"
+        ]
+      }
+    },
+    {
+      "id": "nova",
+      "name": "Amazon Nova",
+      "type": "model",
+      "description": "Foundation models available through Bedrock.",
+      "homepage": "https://aws.amazon.com/ai/generative-ai/nova",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "cloud"
+        ]
+      }
+    }
+  ]
+}

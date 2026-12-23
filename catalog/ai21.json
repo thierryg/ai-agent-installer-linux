@@ -1,0 +1,62 @@
+{
+  "id": "ai21",
+  "name": "AI21 Labs",
+  "website": "https://www.ai21.com",
+  "logo": "ai21.svg",
+  "specialties": "Language models, document processing",
+  "products": [
+    {
+      "id": "jamba",
+      "name": "Jamba",
+      "type": "model",
+      "description": "Long-context open models.",
+      "homepage": "https://www.ai21.com/jamba",
+      "install": {
+        "kind": "none",
+        "note": "Model weights: run them with a local engine such as Ollama or llama.cpp."
+      }
+    },
+    {
+      "id": "ai21-api",
+      "name": "AI21 API",
+      "type": "api",
+      "description": "Jamba models over HTTPS.",
+      "homepage": "https://docs.ai21.com",
+      "install": {
+        "kind": "none",
+        "note": "Remote API: store a key here and use it from an agent or an SDK."
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "AI21_API_KEY"
+        ],
+        "keyUrl": "https://studio.ai21.com/account/api-key"
+      }
+    },
+    {
+      "id": "ai21-sdk",
+      "name": "AI21 SDK",
+      "type": "sdk",
+      "description": "Python client for the AI21 API.",
+      "homepage": "https://pypi.org/project/ai21",
+      "install": {
+        "kind": "pypi",
+        "package": "ai21",
+        "minPython": "3.10",
+        "python": "3.12"
+      },
+      "auth": {
+        "methods": [
+          "api_key"
+        ],
+        "apiKeyEnv": [
+          "AI21_API_KEY"
+        ],
+        "keyUrl": "https://studio.ai21.com/account/api-key"
+      }
+    }
+  ]
+}

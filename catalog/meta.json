@@ -1,0 +1,44 @@
+{
+  "id": "meta",
+  "name": "Meta AI",
+  "website": "https://ai.meta.com",
+  "logo": "meta.svg",
+  "specialties": "Open models, multimodal, agents",
+  "products": [
+    {
+      "id": "llama",
+      "name": "Llama",
+      "type": "model",
+      "description": "Open-weight models.",
+      "homepage": "https://www.llama.com",
+      "install": {
+        "kind": "none",
+        "note": "Model weights: run them with a local engine such as Ollama or llama.cpp."
+      }
+    },
+    {
+      "id": "meta-ai",
+      "name": "Meta AI",
+      "type": "web",
+      "description": "Conversational assistant powered by the Llama and Muse families.",
+      "homepage": "https://www.meta.ai",
+      "install": {
+        "kind": "none",
+        "note": "Web service: nothing to install. Open it in a browser."
+      }
+    },
+    {
+      "id": "llama-stack-client",
+      "name": "Llama Stack client",
+      "type": "sdk",
+      "description": "Python client for the Llama Stack API.",
+      "homepage": "https://github.com/llamastack/llama-stack-client-python",
+      "install": {
+        "kind": "pypi",
+        "package": "llama-stack-client",
+        "minPython": "3.12",
+        "python": "3.12"
+      }
+    }
+  ]
+}

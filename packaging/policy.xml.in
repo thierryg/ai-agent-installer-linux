@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>AI Agent Manager</vendor>
+  <vendor_url>https://github.com/thierryg/ai-agent-installer-linux</vendor_url>
+  <action id="io.github.thierryg.aiagentmanager.install">
+    <description>Install or remove an AI agent for every user</description>
+    <description xml:lang="fr">Installer ou supprimer un agent IA pour tous les utilisateurs</description>
+    <message>Authentication is required to install or remove an AI agent for every user</message>
+    <message xml:lang="fr">Une authentification est requise pour installer ou supprimer un agent IA pour tous les utilisateurs</message>
+    <icon_name>ai-agent-manager</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@CMAKE_INSTALL_FULL_LIBEXECDIR@/ai-agent-manager/aam-helper</annotate>
+  </action>
+</policyconfig>

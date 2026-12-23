@@ -1,0 +1,37 @@
+.TH AAM 1 "December 2026" "AI Agent Manager 1.0.0" "User Commands"
+.SH NAME
+aam \- system tray manager for AI agents
+.SH SYNOPSIS
+.B aam
+[\fB\-\-tray\fR] [\fB\-\-page\fR \fIID\fR] [\fB\-\-debug\fR]
+.SH DESCRIPTION
+Installs, configures and follows AI agents. A second launch shows the window of the first one.
+.SH OPTIONS
+.TP
+.B \-\-tray
+Start in the notification area, without opening the window.
+.TP
+.BR \-\-page " " \fIID\fR
+Open a page: dashboard, environment, agents, licenses, updates, ide, models, sessions, editor, repositories, hooks, mcp, sanity, backup, enterprise, settings, help or about.
+.TP
+.B \-\-debug
+Write detailed messages on the error output and in the log.
+.SH ENVIRONMENT
+.TP
+.B AAM_DEBUG
+Set to 1 for the same effect as \-\-debug.
+.TP
+.B AAM_DATA_DIR
+Directory holding the catalog, the logos, the translations and the help.
+.SH FILES
+.TP
+.I ~/.config/ai-agent-manager/settings.json
+Preferences.
+.TP
+.I ~/.local/share/ai-agent-manager/
+Managed agents, session index, history, audit journal and log.
+.TP
+.I /etc/ai-agent-manager/policy.json
+Rules of the organization.
+.SH SEE ALSO
+.BR aamctl (1)

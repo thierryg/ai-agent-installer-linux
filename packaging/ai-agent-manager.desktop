@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=AI Agent Manager
+GenericName=AI agent configuration
+Comment=Install, configure and follow your AI agents
+Comment[fr]=Installer, configurer et suivre vos agents IA
+Comment[de]=KI-Agenten installieren, konfigurieren und verfolgen
+Comment[es]=Instalar, configurar y seguir sus agentes de IA
+Comment[it]=Installare, configurare e seguire i propri agenti IA
+Exec=aam --page dashboard
+Icon=ai-agent-manager
+Terminal=false
+Categories=Development;Qt;
+Keywords=AI;agent;Claude;Codex;Gemini;Copilot;LLM;
+StartupNotify=true
+Actions=Sessions;Updates;
+
+[Desktop Action Sessions]
+Name=Sessions
+Exec=aam --page sessions
+
+[Desktop Action Updates]
+Name=Updates
+Exec=aam --page updates

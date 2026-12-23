@@ -1,0 +1,25 @@
+# Sessions
+
+Find every past conversation of Claude Code, Codex CLI, Gemini CLI, Qwen Code, GitHub Copilot CLI, Mistral Vibe and OpenCode.
+
+## Search
+
+Type words of the conversation, or paste a session ID. Every word must match; accents and case are ignored. Combine with the agent, the directory, the model, the reasoning effort and the dates.
+
+## Details
+
+- **Overview**: ID, start and end, duration, active time, directory, Git branch, models, effort and tokens.
+- **Conversation**: messages, with the known credentials masked when you export them.
+- **Responses**: one line per response of the model, with its tokens.
+- **Tools**, **Modified files**, **Subagents**.
+
+*Not recorded* means that the agent does not keep this information.
+
+## Resume
+
+- **Resume in a terminal** opens the conversation in its directory.
+- **Continue in a copy** keeps the original intact, when the agent supports it.
+- **Resume in the browser** is offered when the vendor documents it. For Claude Code, the agent starts in a terminal with remote control, and the session appears on claude.ai/code. It needs a claude.ai account, and the terminal must stay open.
+- **Copy the command** gives the exact command to paste in any terminal.
+
+Move the pointer over a disabled button to read why it is not available.

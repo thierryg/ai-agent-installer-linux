@@ -1,0 +1,151 @@
+{
+  "id": "community",
+  "name": "Community agents",
+  "website": "https://github.com/topics/ai-agents",
+  "logo": "generic.svg",
+  "specialties": "Open-source and independent coding agents",
+  "products": [
+    {
+      "id": "aider",
+      "name": "Aider",
+      "type": "cli",
+      "description": "Open-source pair programming in the terminal.",
+      "homepage": "https://aider.chat",
+      "install": {
+        "kind": "pypi",
+        "package": "aider-chat",
+        "binary": "aider",
+        "minPython": "3.10",
+        "maxPython": "3.13",
+        "python": "3.12"
+      },
+      "changelog": "https://api.github.com/repos/Aider-AI/aider/releases?per_page=40"
+    },
+    {
+      "id": "cline-cli",
+      "name": "Cline CLI",
+      "type": "cli",
+      "description": "Command line of the Cline agent.",
+      "homepage": "https://github.com/cline/cline",
+      "install": {
+        "kind": "npm",
+        "package": "cline",
+        "binary": "cline",
+        "minNode": "20.0.0"
+      },
+      "changelog": "https://api.github.com/repos/cline/cline/releases?per_page=40"
+    },
+    {
+      "id": "continue-cli",
+      "name": "Continue CLI",
+      "type": "cli",
+      "description": "Command line of the Continue agent.",
+      "homepage": "https://github.com/continuedev/continue",
+      "install": {
+        "kind": "npm",
+        "package": "@continuedev/cli",
+        "binary": "cn",
+        "minNode": "20.0.0"
+      }
+    },
+    {
+      "id": "openhands",
+      "name": "OpenHands",
+      "type": "cli",
+      "description": "Open-source software development agent.",
+      "homepage": "https://github.com/OpenHands/OpenHands",
+      "install": {
+        "kind": "pypi",
+        "package": "openhands",
+        "binary": "openhands",
+        "minPython": "3.12",
+        "maxPython": "3.13",
+        "python": "3.12"
+      }
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "type": "cli",
+      "description": "Open-source extensible agent.",
+      "homepage": "https://github.com/block/goose",
+      "install": {
+        "kind": "none",
+        "binary": "goose",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "amp",
+      "name": "Amp",
+      "type": "cli",
+      "description": "Coding agent by Sourcegraph.",
+      "homepage": "https://ampcode.com",
+      "install": {
+        "kind": "none",
+        "binary": "amp",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "crush",
+      "name": "Crush",
+      "type": "cli",
+      "description": "Terminal agent by Charm.",
+      "homepage": "https://github.com/charmbracelet/crush",
+      "install": {
+        "kind": "none",
+        "binary": "crush",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "cursor-agent",
+      "name": "Cursor CLI",
+      "type": "cli",
+      "description": "Terminal agent of the Cursor editor.",
+      "homepage": "https://cursor.com/cli",
+      "install": {
+        "kind": "none",
+        "binary": "cursor-agent",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "auggie",
+      "name": "Auggie CLI",
+      "type": "cli",
+      "description": "Terminal agent by Augment Code.",
+      "homepage": "https://www.augmentcode.com",
+      "install": {
+        "kind": "none",
+        "binary": "auggie",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "junie",
+      "name": "Junie",
+      "type": "cli",
+      "description": "Coding agent by JetBrains.",
+      "homepage": "https://junie.jetbrains.com",
+      "install": {
+        "kind": "none",
+        "binary": "junie",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    },
+    {
+      "id": "tabby",
+      "name": "Tabby",
+      "type": "cli",
+      "description": "Self-hosted coding assistant.",
+      "homepage": "https://www.tabbyml.com",
+      "install": {
+        "kind": "none",
+        "binary": "tabby",
+        "note": "Detected when present. Install it with the vendor instructions."
+      }
+    }
+  ]
+}
