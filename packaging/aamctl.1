@@ -9,6 +9,9 @@ aamctl \- manage AI agents from the command line
 .B list, install, uninstall, rollback, run, updates, check, scan
 Manage the agents, start them with their credentials and settings, and analyze the computer.
 .TP
+.B announce sound | notification | speech
+Announce the end of a task. Called by the hooks of the agents, which give the event on standard input.
+.TP
 .B sessions list | stats | show | resume
 Search, measure, read and resume past sessions.
 .TP

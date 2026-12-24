@@ -13,7 +13,7 @@
 
 ## Dependencies
 
-Build and run: GCC 12, CMake 3.22, Qt 6.2 (Widgets, Network, SVG), SQLite 3 with FTS5, libsecret, libarchive. `scripts/deps.sh --print` gives the package names of the current distribution.
+Build and run: GCC 12, CMake 3.22, Qt 6.2 (Widgets, Network, SVG), SQLite 3 with FTS5, libsecret, libarchive. Optional, for the end-of-task announcements: a sound player (`pw-play`, `paplay` or `aplay`), `notify-send`, eSpeak NG and Python virtual environments; the installation continues without them. `scripts/deps.sh --print` gives the package names of the current distribution.
 
 Optional at run time: Bubblewrap (sandbox), polkit (system-wide installation), a Secret Service provider (API keys), the AppIndicator extension on GNOME.
 

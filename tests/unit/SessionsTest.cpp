@@ -6,6 +6,7 @@
 #include "sessions/ResumeService.h"
 #include "sessions/SessionReader.h"
 #include "sessions/SessionSearch.h"
+#include "sessions/WorkFiles.h"
 
 #include <algorithm>
 #include <archive.h>
@@ -13,6 +14,9 @@
 #include <QRegularExpression>
 #include <QJsonDocument>
 #include <sqlite3.h>
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <unistd.h>
 
 using namespace aam;
 using namespace aam::test;
@@ -635,4 +639,139 @@ TEST_F(ChangeWatcherTest, AbsorbsOnlyTheNewestChanges) {
     put(".claude/projects/-p/one.jsonl", "{}\n"); // Still to be indexed.
     baseline.absorb(seen, watcher().capture({}));
     EXPECT_EQ(since(baseline), (QStringList{"3 0 -p/one.jsonl", "4 0 commands/theirs.md"}));
+}
+
+class WorkFilesTest : public HomeTest {
+protected:
+    void SetUp() override {
+        HomeTest::SetUp();
+        root = paths.temporary + QStringLiteral("/claude-%1").arg(::getuid());
+        journal("aaaa", "111");
+        journal("bbbb", "222");
+        write("s/111/scratchpad/build/big.o", QByteArray(300'000, 'x'));
+        write("s/111/scratchpad/notes.txt", "notes");
+        write("s/222/scratchpad/a.txt", "a");
+        write("s/333/scratchpad/orphan.txt", "?");
+        write("-p/aaaa/tasks/1.output", "done");
+        write("bundled-skills/shared.md", "shared by the running sessions");
+    }
+    void journal(const QString& id, const QString& folder) const {
+        put(".claude/projects/-p/" + id + ".jsonl", R"({"type":"attachment","attachment":{"snapshot":{"scratchpadDirectory":")" + (root + "/s/" + folder + "/scratchpad").toUtf8() + "\"}}}\n");
+    }
+    /// Old enough not to be protected.
+    void write(const QString& relative, const QByteArray& content) const {
+        const QString path = root + u'/' + relative;
+        ASSERT_OK(writeFile(path, content));
+        const timeval past{QDateTime::currentSecsSinceEpoch() - 3600, 0};
+        const timeval times[] = {past, past};
+        ASSERT_EQ(::utimes(QFile::encodeName(path).constData(), times), 0);
+    }
+    void running(const QString& id, qint64 pid, const QByteArray& start = {}) const {
+        put(".claude/sessions/1.json", "{\"pid\":" + QByteArray::number(pid) + ",\"sessionId\":\"" + id.toUtf8() + "\",\"procStart\":\"" + start + "\",\"startedAt\":" + QByteArray::number(QDateTime::currentMSecsSinceEpoch()) + "}");
+    }
+    [[nodiscard]] WorkSession session(const QString& folder) const {
+        const auto sessions = work().scan({});
+        EXPECT_TRUE(sessions.has_value());
+        for (const WorkSession& s : *sessions)
+            if (s.folders.contains(root + u'/' + folder)) return s;
+        ADD_FAILURE() << "not listed: " << folder.toStdString();
+        return {};
+    }
+    [[nodiscard]] WorkFiles work() const { return {catalog, paths}; }
+    [[nodiscard]] bool exists(const QString& relative) const { return QFileInfo::exists(root + u'/' + relative); }
+
+    QString root;
+};
+
+TEST_F(WorkFilesTest, GroupsTheFoldersBySession) {
+    const auto sessions = work().scan({});
+    ASSERT_OK(sessions);
+    ASSERT_EQ(sessions->size(), 3u); // The shared directory is not listed.
+    const WorkSession& first = sessions->front();
+    EXPECT_EQ(first.sessionId, QString("aaaa"));
+    EXPECT_EQ(first.productId, QString("claude-code"));
+    EXPECT_EQ(first.folders, (QStringList{root + "/s/111", root + "/-p/aaaa"}));
+    EXPECT_EQ(first.size.files, 3);
+    EXPECT_GE(first.size.bytes, 300'000);
+    EXPECT_FALSE(first.inUse);
+    EXPECT_TRUE(session("s/333").sessionId.isEmpty());
+
+    const auto entries = work().list(root + "/s/111/scratchpad", {});
+    ASSERT_OK(entries);
+    ASSERT_EQ(entries->size(), 2u);
+    EXPECT_EQ(entries->front().name, QString("build"));
+    EXPECT_TRUE(entries->front().directory);
+    EXPECT_FALSE(work().list(home(".claude"), {}).has_value());
+    EXPECT_FALSE(work().list(root + "/s/../../..", {}).has_value());
+}
+
+TEST_F(WorkFilesTest, NothingToShowWithoutTheDirectory) {
+    paths.temporary = home("nowhere");
+    const auto sessions = work().scan({});
+    ASSERT_OK(sessions);
+    EXPECT_TRUE(sessions->empty());
+}
+
+TEST_F(WorkFilesTest, DeletesTheSelectionOnly) {
+    const auto report = work().remove({root + "/s/111/scratchpad/build", root + "/s/222"}, {});
+    ASSERT_OK(report);
+    EXPECT_TRUE(report->failures.isEmpty());
+    EXPECT_EQ(report->files, 2);
+    EXPECT_GE(report->bytes, 300'000);
+    EXPECT_FALSE(exists("s/111/scratchpad/build"));
+    EXPECT_FALSE(exists("s/222"));
+    EXPECT_TRUE(exists("s/111/scratchpad/notes.txt"));
+    EXPECT_TRUE(exists("s/333/scratchpad/orphan.txt"));
+    EXPECT_NE(get(".claude/projects/-p/bbbb.jsonl"), QByteArray("<missing>"));
+}
+
+TEST_F(WorkFilesTest, RunningSessionsAreProtected) {
+    running("aaaa", ::getpid());
+    EXPECT_TRUE(session("s/111").inUse);
+    EXPECT_FALSE(session("s/222").inUse);
+    // One refusal protects the whole request.
+    EXPECT_ERROR(work().remove({root + "/s/222", root + "/s/111/scratchpad/build"}, {}), ErrorCode::PermissionDenied);
+    EXPECT_TRUE(exists("s/222"));
+    EXPECT_TRUE(exists("s/111/scratchpad/build"));
+
+    running("aaaa", ::getpid(), "1"); // Same number, another process.
+    EXPECT_FALSE(session("s/111").inUse);
+    running("cccc", ::getpid()); // Its journal does not exist yet: the unknown folder may be its own.
+    EXPECT_FALSE(session("s/111").inUse);
+    EXPECT_TRUE(session("s/333").inUse);
+}
+
+TEST_F(WorkFilesTest, OpenAndRecentFilesAreProtected) {
+    {
+        QFile open(root + "/s/222/scratchpad/a.txt");
+        ASSERT_TRUE(open.open(QIODevice::ReadOnly));
+        EXPECT_TRUE(session("s/222").inUse);
+    }
+    EXPECT_FALSE(session("s/222").inUse);
+    ASSERT_OK(writeFile(root + "/s/222/scratchpad/new.txt", "x"));
+    EXPECT_TRUE(session("s/222").inUse);
+    EXPECT_ERROR(work().remove({root + "/s/222"}, {}), ErrorCode::PermissionDenied);
+}
+
+TEST_F(WorkFilesTest, NeverLeavesTheWorkingFolders) {
+    put("project/main.cpp", "precious");
+    ASSERT_TRUE(QFile::link(home("project"), root + "/s/222/scratchpad/link"));
+    for (const QString& path : {home("project"), root, root + "/s", root + "/-p", root + "/bundled-skills", root + "/s/222/../../../../project",
+                                root + "/s/222/scratchpad/link/main.cpp", QString(), QStringLiteral("/")})
+        EXPECT_ERROR(work().remove({path}, {}), ErrorCode::InvalidArgument);
+    ASSERT_OK(work().remove({root + "/s/222"}, {})); // The link disappears, not its target.
+    EXPECT_FALSE(exists("s/222"));
+    EXPECT_EQ(get("project/main.cpp"), QByteArray("precious"));
+
+    ASSERT_TRUE(QDir().rename(root, home("elsewhere")));
+    ASSERT_TRUE(QFile::link(home("elsewhere"), root));
+    EXPECT_ERROR(work().scan({}), ErrorCode::PermissionDenied);
+}
+
+TEST_F(WorkFilesTest, DeletesReadOnlyDirectories) {
+    ASSERT_EQ(::chmod(QFile::encodeName(root + "/s/111/scratchpad/build").constData(), 0500), 0);
+    const auto report = work().remove({root + "/s/111"}, {});
+    ASSERT_OK(report);
+    EXPECT_TRUE(report->failures.isEmpty()) << report->failures.join(u' ').toStdString();
+    EXPECT_FALSE(exists("s/111"));
 }

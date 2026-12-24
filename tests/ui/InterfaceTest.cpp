@@ -21,10 +21,13 @@
 #include <QTreeWidgetItemIterator>
 #include <QListWidget>
 #include <QScrollBar>
+#include <QRegularExpression>
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QTextBrowser>
+#include <sys/time.h>
 #include <thread>
+#include <unistd.h>
 
 using namespace aam;
 using namespace aam::test;
@@ -503,6 +506,87 @@ TEST_F(InterfaceTest, EachLaunchOffersAResync) {
     EXPECT_FALSE(banner->isVisible());
 }
 
+TEST_F(InterfaceTest, WorkingFilesAreInspectedAndDeleted) {
+    const QString root = QStringLiteral("tmp/claude-%1/-p/").arg(::getuid());
+    put(root + "aaaa-1111/tasks/build.log", "first line\nsecond line");
+    put(root + "aaaa-1111/tasks/keep.txt", "keep");
+    put(root + "bbbb-2222/tasks/old.log", QByteArray(50'000, 'x'));
+    put(root + "cccc-3333/tasks/busy.log", "busy");
+    const timeval past[] = {{QDateTime::currentSecsSinceEpoch() - 3600, 0}, {QDateTime::currentSecsSinceEpoch() - 3600, 0}};
+    for (const char* file : {"aaaa-1111/tasks/build.log", "aaaa-1111/tasks/keep.txt", "bbbb-2222/tasks/old.log"})
+        ASSERT_EQ(::utimes(QFile::encodeName(home(root + file)).constData(), past), 0);
+    openWindow();
+    sync();
+    window->navigate("workfiles");
+    idle();
+    auto* tree = page()->findChild<QTreeWidget*>("workFiles");
+    ASSERT_NE(tree, nullptr);
+    ASSERT_EQ(tree->topLevelItemCount(), 3);
+    const auto top = [tree](const QString& text) {
+        for (int i = 0; i < tree->topLevelItemCount(); ++i)
+            if (tree->topLevelItem(i)->text(0).contains(text)) return tree->topLevelItem(i);
+        return static_cast<QTreeWidgetItem*>(nullptr);
+    };
+    EXPECT_TRUE(tree->topLevelItem(0)->text(0).contains("bbbb-2222")); // The largest first.
+    QTreeWidgetItem* known = top("parser"); // Title of the indexed session.
+    ASSERT_NE(known, nullptr);
+    EXPECT_EQ(known->text(4), home("project"));
+    ASSERT_NE(top("cccc-3333"), nullptr);
+    EXPECT_FALSE(top("cccc-3333")->flags().testFlag(Qt::ItemIsUserCheckable)); // Just written.
+
+    known->setExpanded(true);
+    idle();
+    ASSERT_EQ(known->childCount(), 1);
+    known->child(0)->setExpanded(true);
+    idle();
+    ASSERT_EQ(known->child(0)->childCount(), 2);
+    QTreeWidgetItem* log = known->child(0)->child(known->child(0)->child(0)->text(0) == u"build.log" ? 0 : 1);
+    tree->setCurrentItem(log);
+    idle();
+    EXPECT_EQ(page()->findChild<QPlainTextEdit*>("workPreview")->toPlainText(), QString("first line\nsecond line"));
+    log->setCheckState(0, Qt::Checked);
+    EXPECT_EQ(known->checkState(0), Qt::PartiallyChecked);
+    window->resize(1240, 900);
+    screenshot(*window, "workfiles-expanded");
+
+    const auto answer = [](const QString& choice) {
+        QTimer::singleShot(0, [choice] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            ASSERT_NE(box, nullptr);
+            for (QAbstractButton* candidate : box->buttons())
+                if (candidate->text() == choice) return candidate->click();
+            ADD_FAILURE() << "no answer " << choice.toStdString();
+            box->reject();
+        });
+    };
+    QPushButton *selected = nullptr, *all = nullptr;
+    for (QPushButton* candidate : page()->findChildren<QPushButton*>()) {
+        if (candidate->text().startsWith("Delete the selection")) selected = candidate;
+        if (candidate->text() == "Delete everything") all = candidate;
+    }
+    ASSERT_TRUE(selected && all && selected->isEnabled());
+    answer("Cancel");
+    selected->click();
+    idle();
+    EXPECT_TRUE(QFileInfo::exists(home(root + "aaaa-1111/tasks/build.log")));
+    answer("Delete");
+    selected->click();
+    idle();
+    EXPECT_FALSE(QFileInfo::exists(home(root + "aaaa-1111/tasks/build.log")));
+    EXPECT_TRUE(QFileInfo::exists(home(root + "aaaa-1111/tasks/keep.txt")));
+    EXPECT_FALSE(selected->isEnabled());
+
+    answer("Delete");
+    all->click();
+    idle();
+    EXPECT_FALSE(QFileInfo::exists(home(root + "aaaa-1111")));
+    EXPECT_FALSE(QFileInfo::exists(home(root + "bbbb-2222")));
+    EXPECT_TRUE(QFileInfo::exists(home(root + "cccc-3333/tasks/busy.log")));
+    EXPECT_EQ(tree->topLevelItemCount(), 1);
+    EXPECT_FALSE(all->isEnabled());
+    EXPECT_TRUE(QFileInfo::exists(home("project/README.md")));
+}
+
 TEST_F(InterfaceTest, HookCheckBoxDisablesTheHook) {
     openWindow();
     const Hook hook{"claude-code", "PreToolUse", "Bash", "echo hi", 30, true, "test"};
@@ -516,6 +600,40 @@ TEST_F(InterfaceTest, HookCheckBoxDisablesTheHook) {
     idle();
     EXPECT_EQ(table->item(0, 0)->checkState(), Qt::Unchecked);
     EXPECT_EQ(window->context()->audit.entries()->back().action, QString("hook.disable"));
+}
+
+TEST_F(InterfaceTest, AnnouncementsAreChosenByAgent) {
+    openWindow();
+    window->navigate("hooks", home("project"));
+    idle();
+    QTimer::singleShot(0, [] {
+        QWidget* dialog = QApplication::activeModalWidget();
+        ASSERT_NE(dialog, nullptr);
+        ASSERT_EQ(dialog->objectName(), QString("announcements"));
+        dialog->findChild<QCheckBox*>("claude-code/sound")->setChecked(true);
+        dialog->findChild<QCheckBox*>("codex/speech")->setChecked(true);
+        dialog->findChild<QCheckBox*>("say/agent")->setChecked(true);
+        auto* language = dialog->findChild<QComboBox*>("speechLanguage");
+        language->setCurrentIndex(language->findData("fr"));
+        EXPECT_TRUE(dialog->findChild<QLabel*>("speechExample")->text().contains("Tâche terminée. "));
+        QCoreApplication::processEvents();
+        screenshot(*dialog, "announcements");
+        button(dialog, "Save")->click();
+    });
+    button(page(), "End-of-task announcements…")->click();
+    idle();
+    const auto configured = window->context()->announcer.configured(home("project"));
+    ASSERT_OK(configured);
+    ASSERT_EQ(configured->size(), 2u);
+    for (const Announcement& a : *configured) {
+        if (a.kind == AnnouncementKind::Speech) {
+            EXPECT_EQ(a, (Announcement{AnnouncementKind::Speech, "codex", "fr", {}, {"agent", "summary"}}));
+        } else {
+            EXPECT_EQ(a.productId, QString("claude-code"));
+        }
+    }
+    EXPECT_EQ(page()->findChild<DataTable*>()->rowCount(), 2);
+    EXPECT_TRUE(window->context()->announcer.configured({})->empty());
 }
 
 TEST_F(InterfaceTest, SettingsAreSavedAndRebuildTheInterface) {
@@ -568,6 +686,21 @@ TEST_F(InterfaceTest, TableSortsNumbersAndFilters) {
     EXPECT_TRUE(table.isRowHidden(0));
     EXPECT_FALSE(table.isRowHidden(1));
     EXPECT_TRUE(table.toCsv().contains("\"'=c\"")); // Formula neutralised.
+}
+
+TEST(Formats, SizesUseTheUnitsOfTheLanguage) {
+    const auto units = [](const char* language) {
+        I18n::instance().setLanguage(language);
+        QStringList list;
+        for (const qint64 value : {512LL, 4LL << 10, 5LL << 20, 29LL << 30, 3LL << 40}) list << formatBytes(value).section(QRegularExpression("\\s"), -1);
+        return list;
+    };
+    EXPECT_EQ(units("fr"), (QStringList{"o", "Ko", "Mo", "Go", "To"}));
+    // Always the largest unit that keeps a value of at least one.
+    EXPECT_EQ(formatBytes((1LL << 30) - (1LL << 20)).section(QRegularExpression("\\s"), -1), QString("Mo"));
+    EXPECT_TRUE(formatBytes(1LL << 30).startsWith("1,0"));
+    EXPECT_TRUE(formatBytes(1LL << 30).endsWith("Go"));
+    EXPECT_EQ(units("en"), (QStringList{"bytes", "kB", "MB", "GB", "TB"}));
 }
 
 TEST(Charts, AxisBounds) {

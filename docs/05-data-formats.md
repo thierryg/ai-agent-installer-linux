@@ -14,6 +14,7 @@
 | `.../inventory.json` | Last inventory |
 | `.../watch.json` | Dates, sizes and digests of the watched files at the last analysis |
 | `.../backups/` | History of the edited files |
+| `.../speech/` | Voice engines and their voices, installed on request |
 | `.../library/` | Shared skills |
 | `.../audit.jsonl` | Audit journal |
 | `.../aam.log` | Log, 2 MiB with rotation |

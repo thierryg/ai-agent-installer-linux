@@ -17,3 +17,11 @@ Libraries (dynamically linked, not bundled)
   libsecret    LGPL-2.1+      https://gitlab.gnome.org/GNOME/libsecret
   libarchive   BSD-2-Clause   https://www.libarchive.org
   GoogleTest   BSD-3-Clause   https://github.com/google/googletest (tests only)
+
+Sound (assets/sounds/)
+  Drawn by tools/make_sound.py, part of this project (MIT License).
+
+Voice engines (not distributed; downloaded when the user asks for them)
+  Piper        GPL-3.0-or-later  https://github.com/OHF-Voice/piper1-gpl
+  Kokoro       see the project   https://github.com/nazdridoy/kokoro-tts
+  eSpeak NG    GPL-3.0-or-later  https://github.com/espeak-ng/espeak-ng

@@ -111,6 +111,7 @@ Page* createUpdatesPage(Shell& shell);
 Page* createIdePage(Shell& shell);
 Page* createModelsPage(Shell& shell);
 Page* createSessionsPage(Shell& shell);
+Page* createWorkFilesPage(Shell& shell);
 Page* createEditorPage(Shell& shell);
 Page* createRepositoriesPage(Shell& shell);
 Page* createHooksPage(Shell& shell);

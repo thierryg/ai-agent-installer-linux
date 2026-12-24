@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "TestSupport.h"
+#include "announce/Announcer.h"
 #include "core/Jsonc.h"
 #include "editor/DocumentStore.h"
 #include "repo/McpManager.h"
@@ -161,6 +162,134 @@ TEST_F(RepoTest, ScansAndScores) {
     put("project/AGENTS.md", "x");
     EXPECT_GT(scanner.scan(repo, {})->score(), before);
     EXPECT_ERROR(scanner.scan(home(), {}), ErrorCode::InvalidArgument);
+}
+
+class AnnouncerTest : public RepoTest {
+protected:
+    void SetUp() override {
+        RepoTest::SetUp();
+        announcer = std::make_unique<Announcer>(Announcer::Services{catalog, fake, http, *hooks, settings, system}, paths);
+        fake.executables = {{"aamctl", "/usr/bin/aamctl"}, {"paplay", "/usr/bin/paplay"}, {"espeak-ng", "/usr/bin/espeak-ng"}};
+        fake.handler = [this](const Command& command) -> Result<ProcessOutput> {
+            // Every engine writes the file that it was asked for, and reads the text from a file.
+            for (const QString& argument : command.arguments) {
+                if (argument.endsWith(".wav") && !QFileInfo::exists(argument)) (void)writeFile(argument, QByteArray(100, 'w'));
+                if (argument.endsWith("text.txt")) spoken = QString::fromUtf8(readFile(argument).value_or(QByteArray())).trimmed();
+            }
+            return ProcessOutput{};
+        };
+    }
+    FakeRunner fake;
+    FakeHttp http;
+    Settings settings;
+    SystemInfo system;
+    QString spoken;
+    std::unique_ptr<Announcer> announcer;
+};
+
+TEST_F(AnnouncerTest, CommandsAreReadBack) {
+    for (const Announcement& a : {Announcement{AnnouncementKind::Sound, "codex", {}, {}}, Announcement{AnnouncementKind::Speech, "claude-code", {}, {}},
+                                  Announcement{AnnouncementKind::Speech, "claude-code", "zh-Hant", "piper", {"agent", "session"}}}) {
+        const auto parsed = Announcer::parse(Announcer::command(a));
+        ASSERT_TRUE(parsed.has_value()) << Announcer::command(a).toStdString();
+        EXPECT_EQ(*parsed, a);
+        EXPECT_EQ(*Announcer::parse(Announcer::command(a, "/opt/my apps/aamctl")), a);
+    }
+    const Announcement phraseOnly{AnnouncementKind::Speech, "codex", {}, {}, {}};
+    EXPECT_EQ(*Announcer::parse(Announcer::command(phraseOnly)), phraseOnly);
+    EXPECT_FALSE(Announcer::parse("echo done").has_value());
+    // Exit code 2 or a text would disturb the agent, even where the program is missing.
+    const auto output = runner.run({"sh", {"-c", Announcer::command(phraseOnly, "/nowhere/aamctl")}});
+    ASSERT_OK(output);
+    EXPECT_EQ(output->exitCode, 0);
+    EXPECT_TRUE((output->standardOutput + output->standardError).isEmpty());
+}
+
+TEST_F(AnnouncerTest, ConfiguresEachAgentAndScopeApart) {
+    ASSERT_OK(hooks->add(repo, {"claude-code", "Stop", {}, "make test", 60, true, {}}));
+    const Announcement sound{AnnouncementKind::Sound, "claude-code", {}, {}}, voice{AnnouncementKind::Speech, "claude-code", "fr", "piper"};
+    ASSERT_OK(announcer->configure(repo, "claude-code", {sound, voice}));
+    ASSERT_OK(announcer->configure(repo, "claude-code", {sound, voice})); // Nothing is added twice.
+    EXPECT_EQ(announcer->configured(repo)->size(), 2u);
+    EXPECT_TRUE(announcer->configured({})->empty());
+    for (const char* agent : {"gemini-cli", "codex", "qwen-code", "copilot-cli"}) {
+        ASSERT_OK(announcer->configure({}, agent, {{AnnouncementKind::Notification, agent, {}, {}}}));
+        EXPECT_FALSE(Announcer::endEvent(product(agent)).isEmpty());
+    }
+    EXPECT_EQ(announcer->configured({})->size(), 4u);
+    EXPECT_TRUE(get(".gemini/settings.json").contains("AfterAgent"));
+
+    Announcement german = voice;
+    german.language = "de";
+    ASSERT_OK(announcer->configure(repo, "claude-code", {german}));
+    ASSERT_EQ(announcer->configured(repo)->size(), 1u);
+    EXPECT_EQ(announcer->configured(repo)->front().language, QString("de"));
+    ASSERT_OK(announcer->configure(repo, "claude-code", {}));
+    ASSERT_EQ(hooks->list(repo)->size(), 1u); // The hook of the user stays.
+    EXPECT_EQ(hooks->list(repo)->front().command, QString("make test"));
+    EXPECT_ERROR(announcer->configure({}, "mistral-vibe", {}), ErrorCode::Unsupported);
+}
+
+TEST_F(AnnouncerTest, SummarizesTheAnswer) {
+    EXPECT_EQ(Announcer::summary("## Done\n\nThe **parser** of `main.cpp` works in version 1.2. All tests pass!\n```cpp\nint x;\n```\n| a | b |\n- See [the guide](https://x.y/z)"),
+              QString("The parser of main.cpp works in version 1.2. All tests pass! See the guide."));
+    const QString longText = Announcer::summary("First sentence. " + QString("word ").repeated(100));
+    EXPECT_EQ(longText, QString("First sentence."));
+    const QString cut = Announcer::summary(QString("word ").repeated(100));
+    EXPECT_LE(cut.size(), 201);
+    EXPECT_TRUE(cut.endsWith(u'…'));
+    EXPECT_FALSE(Announcer::summary("The key is sk-ant-" + QString(40, u'a')).contains("aaaa"));
+    EXPECT_TRUE(Announcer::summary({}).isEmpty());
+}
+
+TEST_F(AnnouncerTest, SaysTheChosenParts) {
+    put("t.jsonl", R"({"type":"user","sessionId":"s1","timestamp":"2026-01-01T10:00:00.000Z","message":{"role":"user","content":"x"}}
+{"type":"assistant","sessionId":"s1","timestamp":"2026-01-01T10:01:00.000Z","message":{"id":"m","model":"o","content":[{"type":"text","text":"Read from the journal"}]}}
+{"type":"ai-title","sessionId":"s1","aiTitle":"Corriger le panier"}
+)");
+    QJsonObject event{{"session_id", "s1"}, {"transcript_path", home("t.jsonl")}, {"cwd", "/work/boutique"}, {"last_assistant_message", "Les tests passent."}};
+    Announcement voice{AnnouncementKind::Speech, "claude-code", "fr", {}, Announcer::allParts()};
+    ASSERT_OK(announcer->announce(voice, event, {}));
+    EXPECT_EQ(spoken, QString("Tâche terminée. Claude Code. Projet boutique. Session: Corriger le panier. Les tests passent."));
+    EXPECT_TRUE(fake.ran("espeak-ng"));
+    EXPECT_TRUE(fake.ran("paplay"));
+    for (const Command& command : fake.commands) EXPECT_FALSE(command.display().contains("tests passent")); // Not in the process list.
+
+    voice.parts.clear();
+    ASSERT_OK(announcer->announce(voice, event, {}));
+    EXPECT_EQ(spoken, QString("Tâche terminée."));
+    voice.parts = {"summary"};
+    event.remove("last_assistant_message"); // Copilot does not give it.
+    ASSERT_OK(announcer->announce(voice, event, {}));
+    EXPECT_EQ(spoken, QString("Tâche terminée. Read from the journal."));
+}
+
+TEST_F(AnnouncerTest, FallsBackToAnInstalledEngine) {
+    const Announcement voice{AnnouncementKind::Speech, "codex", "fr", "piper"};
+    EXPECT_EQ(announcer->status("piper", "fr"), Announcer::Engine::Installable);
+    EXPECT_EQ(announcer->status("kokoro", "de"), Announcer::Engine::Unsupported);
+    ASSERT_OK(announcer->announce(voice, {}, {}));
+    EXPECT_FALSE(fake.ran("piper_tts"));
+    makeExecutable(paths.data + "/speech/piper/bin/python");
+    put(".local/share/ai-agent-manager/speech/voices/fr_FR-siwis-medium.onnx", "x");
+    EXPECT_EQ(announcer->status("piper", "fr"), Announcer::Engine::Ready);
+    EXPECT_EQ(announcer->status("piper", "de"), Announcer::Engine::Installable);
+    ASSERT_OK(announcer->announce(voice, {}, {}));
+    EXPECT_TRUE(fake.ran("piper_tts"));
+    fake.executables.clear();
+    EXPECT_ERROR(announcer->announce({AnnouncementKind::Speech, "codex", "de", {}}, {}, {}), ErrorCode::DependencyMissing);
+    EXPECT_ERROR(announcer->announce({AnnouncementKind::Sound, "codex", {}, {}}, {}, {}), ErrorCode::DependencyMissing);
+}
+
+TEST_F(AnnouncerTest, NotifiesAndAnnouncesOnce) {
+    const Announcement notice{AnnouncementKind::Notification, "codex", {}, {}};
+    ASSERT_OK(announcer->announce(notice, {{"cwd", "/work/shop"}, {"last_assistant_message", "a < b"}}, {}));
+    EXPECT_EQ(fake.commands.back().arguments.mid(3), (QStringList{"Task completed – Codex CLI – shop", "a &lt; b."}));
+    const QJsonObject event{{"session_id", "s1"}};
+    EXPECT_FALSE(announcer->alreadyAnnounced(notice, event));
+    EXPECT_TRUE(announcer->alreadyAnnounced(notice, event)); // Computer and repository ask for the same.
+    EXPECT_FALSE(announcer->alreadyAnnounced({AnnouncementKind::Sound, "codex", {}, {}}, event));
+    EXPECT_FALSE(announcer->alreadyAnnounced(notice, {{"session_id", "s2"}}));
 }
 
 class SetupTest : public RepoTest {

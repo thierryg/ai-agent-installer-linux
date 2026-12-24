@@ -57,7 +57,7 @@ endif()
 file(GLOB CORE_SOURCES CONFIGURE_DEPENDS
      src/core/*.cpp src/platform/*.cpp src/catalog/*.cpp src/agents/*.cpp src/auth/*.cpp
      src/updates/*.cpp src/editor/*.cpp src/repo/*.cpp src/sessions/*.cpp src/backup/*.cpp
-     src/enterprise/*.cpp src/ide/*.cpp src/discovery/*.cpp src/models/*.cpp src/app/*.cpp)
+     src/enterprise/*.cpp src/ide/*.cpp src/discovery/*.cpp src/announce/*.cpp src/models/*.cpp src/app/*.cpp)
 add_library(aamcore STATIC ${CORE_SOURCES})
 target_link_libraries(aamcore PUBLIC aam_options Qt6::Core Qt6::Network SQLite::SQLite3
                       PkgConfig::LIBSECRET PkgConfig::LIBARCHIVE)

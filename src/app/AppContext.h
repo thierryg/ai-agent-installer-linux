@@ -5,6 +5,7 @@
 
 #include "agents/AgentManager.h"
 #include "agents/SanityCheck.h"
+#include "announce/Announcer.h"
 #include "backup/BackupManager.h"
 #include "discovery/ChangeWatcher.h"
 #include "discovery/Discovery.h"
@@ -13,6 +14,7 @@
 #include "repo/McpManager.h"
 #include "repo/RepoConfigurator.h"
 #include "sessions/ResumeService.h"
+#include "sessions/WorkFiles.h"
 #include "updates/UpdateManager.h"
 
 #include <QCoreApplication>
@@ -56,6 +58,8 @@ public:
     BackupManager backup;
     ResumeService resume;
     TerminalLauncher terminal;
+    WorkFiles workFiles;
+    Announcer announcer;
 
     /// Installed agents and versions, for the export manifest.
     [[nodiscard]] QJsonObject installedAgents() const;

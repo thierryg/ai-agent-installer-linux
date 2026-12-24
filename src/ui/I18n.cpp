@@ -53,7 +53,12 @@ QString formatCompact(qint64 value) {
     return locale.toString(value);
 }
 
-QString formatBytes(qint64 value) { return I18n::instance().locale().formattedDataSize(value, 1, QLocale::DataSizeTraditionalFormat); }
+QString formatBytes(qint64 value) {
+    QString text = I18n::instance().locale().formattedDataSize(value, 1, QLocale::DataSizeTraditionalFormat);
+    // French users read "o, Ko, Mo, Go, To"; Qt writes "octets" and "ko".
+    if (I18n::instance().language() == u"fr") text.replace(QStringLiteral("octets"), QStringLiteral("o")).replace(QStringLiteral("ko"), QStringLiteral("Ko"));
+    return text;
+}
 
 QString formatDuration(qint64 milliseconds) {
     const qint64 minutes = milliseconds / 60'000;

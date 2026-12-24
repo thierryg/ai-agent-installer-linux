@@ -76,6 +76,9 @@ AAM_PASSPHRASE=secret has "encrypted export" 0 "exported" export "$TMP/locked.zi
 has "encrypted import without the password" 1 "." import "$TMP/locked.zip"
 AAM_PASSPHRASE=secret has "encrypted import" 0 "Nothing was written" import "$TMP/locked.zip"
 has "unsupported format" 2 "." export "$TMP/x.rar"
+has "unknown announcement" 2 "sound, notification" announce trumpet
+mkdir -p "$TMP/tools"; printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/notice"\n' "$TMP" > "$TMP/tools/notify-send"; chmod +x "$TMP/tools/notify-send"
+check "a hook notifies without waiting nor printing" bash -c 'out="$(echo "{\"session_id\":\"s1\",\"cwd\":\"/w/shop\",\"last_assistant_message\":\"All tests pass.\"}" | PATH="$0/tools:$PATH" "$AAMCTL" announce notification --agent codex)" && [[ -z "$out" ]] && for _ in {1..50}; do grep -qs "All tests pass" "$0/notice" && exit 0; sleep 0.1; done; exit 1' "$TMP"
 has "audit journal" 0 "export +success" audit
 
 mkdir -p "$HOME/.config/ai-agent-manager"

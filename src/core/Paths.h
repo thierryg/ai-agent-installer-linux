@@ -13,6 +13,7 @@ struct Paths {
     QString config; ///< `$XDG_CONFIG_HOME/ai-agent-manager`
     QString data;   ///< `$XDG_DATA_HOME/ai-agent-manager`
     QString cache;  ///< `$XDG_CACHE_HOME/ai-agent-manager`
+    QString temporary; ///< Where the agents keep their working files: `$CLAUDE_CODE_TMPDIR` or `/tmp`.
 
     /// Layout of the current user, from the environment.
     [[nodiscard]] static Paths forCurrentUser();

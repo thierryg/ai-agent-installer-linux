@@ -10,7 +10,7 @@ flowchart TB
     helper["aam-helper<br/>root, through pkexec"]
   end
   subgraph ui[aamui]
-    pages[18 pages] --> shell[Shell interface]
+    pages[19 pages] --> shell[Shell interface]
     main[MainWindow] -.implements.-> shell
     runner[TaskRunner]
   end
@@ -46,7 +46,8 @@ Dependencies only go downwards. `aamcore` does not link with Qt Widgets, which g
 | `src/editor` | Documents of the agents, validation, history |
 | `src/repo` | Repository analysis, setup, hooks, MCP |
 | `src/ide` | Editors, extensions and their settings |
-| `src/sessions` | Readers, SQLite index, statistics, resume |
+| `src/sessions` | Readers, SQLite index, statistics, resume, temporary working files |
+| `src/announce` | End-of-task announcements: sound, notification, voice engines |
 | `src/models` | Local models |
 | `src/discovery` | Inventory and comparison with the previous one, detection of the changes made meanwhile |
 | `src/backup` | Export and import |

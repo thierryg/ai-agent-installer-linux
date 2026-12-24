@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- End-of-task announcements: soft sound, desktop notification or voice (Piper, Kokoro, eSpeak NG) with a choice of what is said, by agent, for the computer or for one repository. New `aamctl announce` command; `make deps` also installs the tools they need.
+- **Working files** page: inspect the temporary files that Claude Code leaves behind its sessions, preview them, open them in the file manager or in an editor, and delete a selection or everything. The files of running sessions are protected.
 - Files changed by the agents while the application is open (sessions, skills, instructions, hooks, MCP servers, agents, extensions, models) are announced above every page, with a dot on the pages concerned and a **Resync** button.
 - Each launch shows the last known state at once and offers a resync, instead of analyzing the computer silently.
 - The editor shows the new content of the open file after a resync, and warns when unsaved changes would replace it.

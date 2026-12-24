@@ -111,6 +111,7 @@ const std::vector<PageInfo>& pageRegistry() {
         {"ide", "Agents", "Code editors", "code-xml", createIdePage},
         {"models", "Agents", "Models", "boxes", createModelsPage},
         {"sessions", "Work", "Sessions", "messages-square", createSessionsPage},
+        {"workfiles", "Work", "Working files", "hard-drive", createWorkFilesPage},
         {"editor", "Work", "Skills and files", "file-pen-line", createEditorPage},
         {"repositories", "Work", "Repositories", "folder-git-2", createRepositoriesPage},
         {"hooks", "Work", "Hooks", "webhook", createHooksPage},

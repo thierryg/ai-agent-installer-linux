@@ -9,6 +9,8 @@
 #include <QDir>
 #include <QJsonDocument>
 #include <QRegularExpression>
+#include <QProcess>
+#include <QTemporaryFile>
 #include <QTextStream>
 #include <cerrno>
 #include <csignal>
@@ -357,6 +359,56 @@ int repository(AppContext& app, const Arguments& args) {
     return failWith({ErrorCode::InvalidArgument, "Unknown repository command", verb, {}});
 }
 
+/// Called by the hooks of the agents: answers at once, and works in a detached process.
+int announce(AppContext& app, const Arguments& args) {
+    const auto kind = Announcer::kindOf(args.words.value(1));
+    if (!kind)
+        return failWith({ErrorCode::InvalidArgument, "Unknown announcement: use sound, notification or speech", args.words.value(1), {}});
+    Announcement announcement{*kind, args.value("agent"), args.value("language"), args.value("engine")};
+    if (args.has("say"))
+        announcement.parts = Announcer::knownParts(args.value("say"));
+    if (args.has("event-file")) {
+        const QString file = args.value("event-file");
+        const QJsonObject event = readJsonObjectOrEmpty(file).value_or(QJsonObject());
+        QFile::remove(file);
+        const Status status = app.announcer.announce(announcement, event, {});
+        if (!status)
+            logWarning("announce", status.error().describe());
+        return finish(status);
+    }
+    QJsonObject event;
+    if (::isatty(STDIN_FILENO) == 0) {
+        QFile input;
+        if (input.open(stdin, QIODevice::ReadOnly))
+            event = QJsonDocument::fromJson(input.read(16 * 1024 * 1024)).object();
+    }
+    if (app.announcer.alreadyAnnounced(announcement, event))
+        return 0;
+    if (args.has("wait"))
+        return finish(app.announcer.announce(announcement, event, {}));
+    // The answer of the agent goes through a private file: the arguments of a process are public.
+    QTemporaryFile file(QDir::tempPath() + "/aam-event-XXXXXX.json");
+    file.setAutoRemove(false);
+    if (!file.open() || file.write(QJsonDocument(event).toJson(QJsonDocument::Compact)) < 0)
+        return failWith({ErrorCode::Io, "Cannot write a temporary file", file.errorString(), {}});
+    file.close();
+    QStringList arguments = QCoreApplication::arguments().mid(1);
+    arguments << "--event-file" << file.fileName();
+    QProcess child;
+    child.setProgram(QCoreApplication::applicationFilePath());
+    child.setArguments(arguments);
+    child.setWorkingDirectory("/");
+    // An agent may wait until its pipes are closed.
+    child.setStandardInputFile(QProcess::nullDevice());
+    child.setStandardOutputFile(QProcess::nullDevice());
+    child.setStandardErrorFile(QProcess::nullDevice());
+    if (!child.startDetached()) {
+        QFile::remove(file.fileName());
+        return failWith({ErrorCode::ProcessFailed, "Cannot start the announcement", child.errorString(), {}});
+    }
+    return 0;
+}
+
 int auditLog(AppContext& app, const Arguments&) {
     const auto entries = app.audit.entries();
     if (!entries) return failWith(entries.error());
@@ -398,6 +450,9 @@ Migration
                                        AAM_PASSPHRASE encrypts or decrypts the archive
 Other
   audit                                Audit trail
+  announce sound|notification|speech [--agent A] [--language L] [--engine piper|kokoro|espeak]
+           [--say agent,project,session,summary] [--wait]
+                                       End of a task; used by the hooks, which give the event on stdin
   --version, --help
 
 Every command accepts --debug, which writes detailed messages on the error output and in the log.
@@ -410,7 +465,7 @@ Exit codes: 0 success, 1 failure, 2 invalid usage, 10 updates available (--exit-
 int main(int argc, char** argv) {
     QCoreApplication application(argc, argv);
     QCoreApplication::setApplicationName("ai-agent-manager");
-    const Arguments args = Arguments::parse(application.arguments().mid(1), {"mode", "version", "agent", "directory", "branch", "model", "effort", "from", "to", "limit", "by", "map", "features", "agents", "format"});
+    const Arguments args = Arguments::parse(application.arguments().mid(1), {"mode", "version", "agent", "directory", "branch", "model", "effort", "from", "to", "limit", "by", "map", "features", "agents", "format", "language", "engine", "say", "event-file"});
     const QString command = args.words.value(0);
     if (command.isEmpty() && args.has("version")) {
         out() << "aamctl " AAM_VERSION "\n";
@@ -422,7 +477,7 @@ int main(int argc, char** argv) {
     }
     static const std::map<QString, int (*)(AppContext&, const Arguments&)> commands = {
         {"list", list}, {"install", install}, {"uninstall", uninstall}, {"rollback", rollback}, {"run", run}, {"updates", updates}, {"check", check}, {"scan", scan},
-        {"sessions", sessions}, {"export", exportBackup}, {"import", importBackup}, {"repository", repository}, {"audit", auditLog}};
+        {"sessions", sessions}, {"export", exportBackup}, {"import", importBackup}, {"repository", repository}, {"audit", auditLog}, {"announce", announce}};
     const auto it = commands.find(command);
     if (it == commands.end())
         return failWith({ErrorCode::InvalidArgument, QStringLiteral("Unknown command '%1'").arg(command), {}, "Run 'aamctl --help'"});

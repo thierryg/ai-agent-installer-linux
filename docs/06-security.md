@@ -13,6 +13,8 @@
 | Hostile backup | Integrity, size limits, allowed targets only, no absolute path nor `..`, no link; hooks are disabled |
 | Hostile repository | Its hooks run only after **Activate**; the files are read with a size limit |
 | Agent that goes too far | Optional Bubblewrap sandbox; guard hook; protection of sensitive files |
+| Answer of an agent exposed by an announcement | Private temporary file, deleted after use; known credentials masked; speech engines run locally; models of Kokoro verified with a pinned SHA-256 |
+| Deletion of working files that leads elsewhere | Only below the private temporary directory of the agent, owned by the user; links are deleted, never followed; other file systems are not entered; running sessions are refused |
 | Damaged installation record | Uninstalling deletes only the known directories and the launchers that carry the signature of the application |
 
 ## Sandbox

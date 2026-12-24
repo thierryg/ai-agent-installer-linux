@@ -2,6 +2,7 @@
 #include "repo/RepoConfigurator.h"
 
 #include "agents/Transaction.h"
+#include "announce/Announcer.h"
 #include "core/FileUtil.h"
 #include "core/Jsonc.h"
 
@@ -36,6 +37,9 @@ const std::vector<SetupFeature>& RepoConfigurator::features() {
         {"gitignore", "Security", "Ignore local files", "Adds environment files and personal agent settings to .gitignore.", true},
         {"guard", "Agent hooks", "Block destructive commands", "Before a shell command runs, refuses recursive deletion of system paths, disk formatting and forced pushes.", true},
         {"stop-tests", "Agent hooks", "Run the tests when the agent stops", "Runs the test command detected by the analysis at the end of each turn.", false},
+        {"done-sound", "Agent hooks", "Soft sound at the end of a task", "Plays a short, quiet sound on this computer.", false},
+        {"done-notification", "Agent hooks", "Notification at the end of a task", "Shows a desktop notification with a short summary.", false},
+        {"done-speech", "Agent hooks", "Voice at the end of a task", "Says \"task completed\" and a short summary, in the language of the application. The Hooks page offers other languages and voices.", false},
         {"git-secrets", "Git hooks", "Refuse commits containing credentials", "Searches the staged changes for API keys and private keys.", true},
         {"git-conventional", "Git hooks", "Enforce Conventional Commits", "Checks the first line of the commit message.", false},
         {"git-tests", "Git hooks", "Run the tests before pushing", "Runs the detected test command before git push.", false},
@@ -168,6 +172,18 @@ Result<SetupPlan> RepoConfigurator::plan(const RepoReport& report, const QString
                 agentHook("Run the tests", {"Stop", "AfterAgent", "agentStop"}, {}, report.testCommand, 600);
             if (wants("git-tests"))
                 plan.hooks.push_back({Hook::kGit, "pre-push", {}, report.testCommand, 1800, true, "Run the tests"});
+        }
+    }
+    for (const AnnouncementKind kind : Announcer::kinds()) {
+        const QString id = "done-" + Announcer::toString(kind);
+        if (!selected.contains(id))
+            continue;
+        const auto feature = std::ranges::find(features(), id, &SetupFeature::id);
+        for (const Product* agent : agents) {
+            if (const QString event = Announcer::endEvent(*agent); event.isEmpty())
+                plan.notes << QStringLiteral("%1 has no equivalent hook event").arg(agent->name);
+            else
+                plan.hooks.push_back({agent->id, event, {}, Announcer::command({kind, agent->id, {}, {}}), 10, true, feature->title});
         }
     }
     if (wants("git-secrets"))

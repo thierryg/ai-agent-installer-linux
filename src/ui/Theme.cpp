@@ -106,6 +106,7 @@ QCheckBox, QRadioButton { spacing: 8px; background: transparent; }
 QCheckBox::indicator, QTableView::indicator, QTreeView::indicator, QListView::indicator { width: 16px; height: 16px; border: 1px solid @muted; border-radius: 4px; background: @surface; }
 QRadioButton::indicator { width: 15px; height: 15px; border: 1px solid @muted; border-radius: 8px; background: @surface; }
 QCheckBox::indicator:checked, QTableView::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked { background: @accent; border-color: @accent; image: url(@check); }
+QTreeView::indicator:indeterminate { background: @accentSoft; border: 2px solid @accent; }
 QRadioButton::indicator:checked { background: @surface; border: 5px solid @accent; width: 7px; height: 7px; }
 QCheckBox:focus, QRadioButton:focus { color: @accent; }
 QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }

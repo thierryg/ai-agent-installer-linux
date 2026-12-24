@@ -23,6 +23,7 @@ Paths Paths::forCurrentUser() {
     paths.config = xdg("XDG_CONFIG_HOME", paths.home + "/.config") + app;
     paths.data = xdg("XDG_DATA_HOME", paths.home + "/.local/share") + app;
     paths.cache = xdg("XDG_CACHE_HOME", paths.home + "/.cache") + app;
+    paths.temporary = xdg("CLAUDE_CODE_TMPDIR", QStringLiteral("/tmp"));
     return paths;
 }
 
@@ -32,6 +33,7 @@ Paths Paths::under(const QString& root) {
     paths.config = root + "/.config/ai-agent-manager";
     paths.data = root + "/.local/share/ai-agent-manager";
     paths.cache = root + "/.cache/ai-agent-manager";
+    paths.temporary = root + "/tmp";
     return paths;
 }
 

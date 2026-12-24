@@ -12,6 +12,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLineEdit>
@@ -292,6 +293,7 @@ public:
         m_scope->setAccessibleName(T("Scope"));
         row->addWidget(m_scope);
         row->addWidget(makeButton(T("Add…"), "plus", "primary", [this] { edit(nullptr); }));
+        row->addWidget(makeButton(T("End-of-task announcements…"), "bell", nullptr, [this] { announcements(); }));
         row->addWidget(makeButton(T("Edit"), "pencil", nullptr, [this] { if (const Hook* hook = current()) edit(hook); }));
         row->addWidget(makeButton(T("Test"), "play", nullptr, [this] { test(); }));
         row->addWidget(makeButton(T("Delete"), "trash-2", "danger", [this] {
@@ -459,6 +461,183 @@ private:
             m_shell.acknowledge();
             reload();
         }
+    }
+
+    /// Ready-made hooks for the end of a task: one choice by agent and by kind.
+    void announcements() {
+        const auto context = m_shell.context();
+        const QString repository = scope();
+        const auto configured = context->announcer.configured(repository);
+        if (!configured) return showError(m_shell.window(), configured.error());
+
+        QDialog dialog(m_shell.window());
+        dialog.setObjectName("announcements");
+        dialog.setWindowTitle(T("End-of-task announcements"));
+        dialog.setMinimumWidth(620);
+        auto* layout = new QVBoxLayout(&dialog);
+        layout->setContentsMargins(22, 20, 22, 18);
+        layout->setSpacing(12);
+        layout->addWidget(makeLabel(repository.isEmpty() ? T("Applies to every session of the checked agents on this computer.")
+                                                         : T("Applies to the sessions opened in %1. The choice is stored in the repository: the people who share it get it too, and a computer without this application ignores it.").arg(QDir(repository).dirName()), "muted"));
+        const auto existing = [&](const QString& product, AnnouncementKind kind) {
+            return std::ranges::find_if(*configured, [&](const Announcement& a) { return a.productId == product && a.kind == kind; });
+        };
+        const std::array<QString, 3> titles = {T("Soft sound"), T("Notification"), T("Voice")};
+        auto* grid = new QGridLayout;
+        grid->setHorizontalSpacing(24);
+        grid->setColumnStretch(0, 1);
+        struct Choice { QString product; AnnouncementKind kind; QCheckBox* box; };
+        std::vector<Choice> choices;
+        QStringList products;
+        int line = 1;
+        for (const Product* agent : context->catalog.agents()) {
+            if (Announcer::endEvent(*agent).isEmpty() || (repository.isEmpty() ? agent->hooks.userFile : agent->hooks.projectFile).isEmpty()) continue;
+            products << agent->id;
+            auto* name = new QWidget;
+            auto* nameRow = new QHBoxLayout(name);
+            nameRow->setContentsMargins(0, 0, 0, 0);
+            auto* image = new QLabel;
+            image->setPixmap(productLogo(context->catalog, agent->id, 20));
+            nameRow->addWidget(image);
+            nameRow->addWidget(new QLabel(agent->name), 1);
+            grid->addWidget(name, line, 0);
+            grid->setRowMinimumHeight(line, 30);
+            for (std::size_t i = 0; i < titles.size(); ++i) {
+                const AnnouncementKind kind = Announcer::kinds()[i];
+                auto* box = new QCheckBox;
+                box->setObjectName(agent->id + u'/' + Announcer::toString(kind));
+                box->setAccessibleName(agent->name + QStringLiteral(" – ") + titles[i]);
+                box->setChecked(existing(agent->id, kind) != configured->end());
+                grid->addWidget(box, line, static_cast<int>(i) + 1, Qt::AlignCenter);
+                choices.push_back({agent->id, kind, box});
+            }
+            ++line;
+        }
+        for (std::size_t i = 0; i < titles.size(); ++i) grid->addWidget(new QLabel(titles[i]), 0, static_cast<int>(i) + 1, Qt::AlignCenter);
+        layout->addLayout(grid);
+
+        // The dialog has one setting of the voice: the first one found is shown.
+        const auto spoken = std::ranges::find(*configured, AnnouncementKind::Speech, &Announcement::kind);
+        const Announcement voice = spoken != configured->end() ? *spoken : Announcement{AnnouncementKind::Speech, {}, {}, {}};
+        layout->addWidget(makeLabel(T("Voice"), "sectionTitle"));
+        auto* form = new QFormLayout;
+        auto* language = new QComboBox;
+        language->setObjectName("speechLanguage");
+        language->addItem(T("Language of the application"), QString());
+        for (const Language& item : I18n::languages()) language->addItem(item.nativeName, item.code);
+        language->setCurrentIndex(std::max(0, language->findData(voice.language)));
+        auto* engine = new QComboBox;
+        engine->setObjectName("speechEngine");
+        engine->addItem(T("Automatic: the best one installed"), QString());
+        engine->addItem(QStringLiteral("Piper"), "piper");
+        engine->addItem(QStringLiteral("Kokoro"), "kokoro");
+        engine->addItem(QStringLiteral("eSpeak NG"), "espeak");
+        engine->setCurrentIndex(std::max(0, engine->findData(voice.engine)));
+        auto* state = makeLabel({}, "muted");
+        auto* install = makeButton(T("Install"), "download", nullptr, {});
+        auto* engineRow = new QHBoxLayout;
+        engineRow->addWidget(engine, 1);
+        engineRow->addWidget(install);
+        auto* parts = new QGridLayout;
+        const std::array<std::pair<QString, QString>, 4> partNames = {{{"agent", T("Name of the agent")}, {"project", T("Name of the project")}, {"session", T("Title of the session")}, {"summary", T("Summary of the task")}}};
+        std::vector<std::pair<QString, QCheckBox*>> partBoxes;
+        for (const auto& [id, title] : partNames) {
+            auto* box = new QCheckBox(title);
+            box->setObjectName("say/" + id);
+            box->setChecked(voice.parts.contains(id));
+            parts->addWidget(box, static_cast<int>(partBoxes.size() / 2), static_cast<int>(partBoxes.size() % 2));
+            partBoxes.emplace_back(id, box);
+        }
+        auto* example = makeLabel({}, "muted");
+        example->setObjectName("speechExample");
+        form->addRow(T("Language"), language);
+        form->addRow(T("Engine"), engineRow);
+        form->addRow(QString(), state);
+        form->addRow(T("Say also"), parts);
+        layout->addLayout(form);
+        example->setMinimumHeight(2 * example->fontMetrics().lineSpacing() + 4);
+        example->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+        layout->addWidget(example);
+
+        const auto selected = [&](AnnouncementKind kind, const QString& product) {
+            Announcement result{kind, product, {}, {}};
+            if (kind != AnnouncementKind::Speech) return result;
+            result.language = language->currentData().toString();
+            result.engine = engine->currentData().toString();
+            result.parts.clear();
+            for (const auto& [id, box] : partBoxes) if (box->isChecked()) result.parts << id;
+            return result;
+        };
+        const QString sampleAnswer = T("The tests pass and the documentation is up to date.");
+        const auto refresh = [&] {
+            const Announcement now = selected(AnnouncementKind::Speech, products.value(0));
+            const QString code = context->announcer.resolveLanguage(now.language);
+            const QString agentName = productName(context->catalog, products.value(0));
+            example->setText(T("Example") + QStringLiteral(": \"") + Announcer::sentence(code, now.parts, {{"agent", agentName}, {"project", repository.isEmpty() ? QStringLiteral("weather-api") : QDir(repository).dirName()}, {"session", T("Fix the parser")}, {"summary", sampleAnswer}}) + u'"');
+            // What "automatic" would use now, or offers to install.
+            QString id = now.engine;
+            if (id.isEmpty()) {
+                const auto ready = std::ranges::find_if(Announcer::engines(), [&](const QString& e) { return context->announcer.status(e, code) == Announcer::Engine::Ready; });
+                id = ready == Announcer::engines().end() ? QStringLiteral("piper") : *ready;
+            }
+            const Announcer::Engine status = context->announcer.status(id, code);
+            const QString name = engine->itemText(engine->findData(id));
+            // The automatic choice always offers the natural voice.
+            const bool better = now.engine.isEmpty() && id == u"espeak";
+            install->setText(T("Install") + u' ' + (better ? QStringLiteral("Piper") : name));
+            install->setVisible(status == Announcer::Engine::Installable || better);
+            state->setText(status == Announcer::Engine::Ready ? (id == u"espeak" ? T("%1 is ready. Its voice is robotic: Piper and Kokoro sound natural.") : T("%1 is ready.")).arg(name)
+                           : status == Announcer::Engine::Unsupported ? T("%1 is not available for this language: another engine will be used.").arg(name)
+                           : id == u"kokoro" ? T("%1 is not installed for this language. It works without Internet, and needs about %2.").arg(name, formatBytes(1200LL << 20))
+                                             : T("%1 is not installed for this language. It works without Internet, and needs about %2.").arg(name, formatBytes(280LL << 20)));
+        };
+        connect(language, &QComboBox::currentIndexChanged, &dialog, refresh);
+        connect(engine, &QComboBox::currentIndexChanged, &dialog, refresh);
+        for (const auto& [id, box] : partBoxes) connect(box, &QCheckBox::toggled, &dialog, refresh);
+        refresh();
+        connect(install, &QPushButton::clicked, &dialog, [&] {
+            const QString id = engine->currentData().toString().isEmpty() ? QStringLiteral("piper") : engine->currentData().toString();
+            const QString code = context->announcer.resolveLanguage(language->currentData().toString());
+            ProgressDialog::run(m_shell.tasks(), &dialog, T("Installing the voice"), engine->itemText(engine->findData(id)),
+                                [context, id, code](const TaskContext& task) {
+                                    const Status status = context->announcer.install(id, code, task);
+                                    context->audit.record("speech.install", id + u'/' + code, status);
+                                    return status;
+                                },
+                                [&, guard = QPointer<QDialog>(&dialog)](const Status& status) {
+                                    if (!guard) return;
+                                    if (!status) showError(&dialog, status.error());
+                                    refresh();
+                                });
+        });
+
+        layout->addWidget(makeLabel(T("The summary is made of the first sentences of the answer, in the language used by the agent. Nothing is sent to the Internet."), "muted"));
+        auto* tries = new WrapRow;
+        for (std::size_t i = 0; i < titles.size(); ++i) {
+            const AnnouncementKind kind = Announcer::kinds()[i];
+            tries->addWidget(makeButton(T("Try: %1").arg(titles[i]), "play", nullptr, [&, kind] {
+                const QJsonObject event{{"cwd", repository.isEmpty() ? QStringLiteral("/weather-api") : repository}, {"last_assistant_message", sampleAnswer}};
+                m_shell.tasks().run(&dialog, [context, announcement = selected(kind, products.value(0)), event](const TaskContext& task) { return context->announcer.announce(announcement, event, task); },
+                                    [&dialog](const Status& status) { if (!status) showError(&dialog, status.error()); });
+            }));
+        }
+        layout->addLayout(tries);
+        layout->addLayout(dialogButtons(dialog, T("Save"), [&] {
+            for (const QString& product : products) {
+                std::vector<Announcement> wanted;
+                for (const Choice& choice : choices)
+                    if (choice.product == product && choice.box->isChecked()) wanted.push_back(selected(choice.kind, product));
+                const bool before = std::ranges::any_of(*configured, [&](const Announcement& a) { return a.productId == product; });
+                if (wanted.empty() && !before) continue;
+                const Status status = context->announcer.configure(repository, product, wanted);
+                context->audit.record("hook.announce", product, status, repository);
+                if (!status) return showError(&dialog, status.error());
+            }
+            dialog.accept();
+        }));
+        if (dialog.exec() == QDialog::Accepted) m_shell.toast(T("Hook saved"));
+        m_shell.acknowledge();
+        reload();
     }
 
     void test() {

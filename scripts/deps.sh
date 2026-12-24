@@ -51,6 +51,23 @@ missing() {
     fi
 }
 
+# Tools of the announcements at the end of a task (sound, notification, voice). The application works without them.
+missing_optional() {
+    command -v pw-play >/dev/null || command -v paplay >/dev/null || command -v aplay >/dev/null || echo "sound player"
+    command -v notify-send >/dev/null || echo notify-send
+    command -v espeak-ng >/dev/null || echo espeak-ng
+    # Piper and Kokoro are installed from the application, in a Python virtual environment.
+    python3 -c 'import ensurepip' 2>/dev/null || echo "Python virtual environments"
+}
+
+optional_packages() {
+    case "$FAMILY" in
+        debian) echo pulseaudio-utils libnotify-bin espeak-ng python3-venv ;;
+        redhat) echo pulseaudio-utils libnotify espeak-ng python3 ;;
+        gentoo) echo media-sound/alsa-utils x11-libs/libnotify app-accessibility/espeak-ng dev-lang/python ;;
+    esac
+}
+
 # exists_apt NAME...: first package known to apt.
 first_apt() {
     local name
@@ -96,17 +113,40 @@ if [[ "$PRINT" == 2 ]]; then
     exit 0
 fi
 if [[ "$PRINT" == 1 ]]; then
-    packages | tr ' ' '\n'
+    { packages; optional_packages; } | tr ' ' '\n'
     exit 0
 fi
 
-MISSING="$(missing)"
-if [[ -z "$MISSING" ]]; then
+MISSING="$(missing)" OPTIONAL="$(missing_optional)"
+if [[ -z "$MISSING$OPTIONAL" ]]; then
     ok "Dependencies present ($DISTRO_NAME)"
     exit 0
 fi
-printf '%s\n' "$MISSING" | sed 's/^/     missing: /'
-[[ "$CHECK" == 0 ]] || exit 1
+[[ -z "$MISSING" ]] || printf '%s\n' "$MISSING" | sed 's/^/     missing: /'
+[[ -z "$OPTIONAL" ]] || printf '%s\n' "$OPTIONAL" | sed 's/^/     missing (optional): /'
+if [[ "$CHECK" == 1 ]]; then
+    [[ -z "$MISSING" ]] || exit 1
+    exit 0
+fi
+
+# One package at a time: a name unknown to this distribution must not prevent the others.
+install_optional() {
+    local package
+    [[ -n "$OPTIONAL" ]] || return 0
+    step "Installing the tools of the sound, the notifications and the voice"
+    for package in $(optional_packages); do
+        case "$FAMILY" in
+            debian) as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$package" ;;
+            redhat) as_root dnf install -y "$package" ;;
+            gentoo) as_root emerge --ask=n --noreplace --autounmask-write=n "$package" ;;
+        esac || warn "$package could not be installed: some announcements will not work"
+    done
+}
+if [[ -z "$MISSING" ]]; then
+    [[ "$FAMILY" != debian ]] || as_root apt-get update -qq || warn "apt-get update reported a problem"
+    ( install_optional ) || warn "The optional tools were not installed"
+    exit 0
+fi
 
 step "Installing the dependencies on $DISTRO_NAME"
 case "$FAMILY" in
@@ -136,4 +176,5 @@ case "$FAMILY" in
         ;;
 esac
 [[ "$DRY_RUN" == 1 ]] || { REST="$(missing)"; [[ -z "$REST" ]] || die "Still missing: $(tr '\n' ',' <<<"$REST")"; }
+( install_optional ) || warn "The optional tools were not installed"
 ok "Dependencies installed"

@@ -249,7 +249,7 @@ classDiagram
   class ProgressDialog
   class FirstRunWizard
   Shell <|.. MainWindow
-  MainWindow o-- "18" Page
+  MainWindow o-- "19" Page
   MainWindow ..> PageInfo : pageRegistry
   MainWindow *-- TaskRunner
   Page --> Shell
