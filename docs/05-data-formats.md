@@ -12,6 +12,7 @@
 | `.../runtimes/` | Private Node.js and Python |
 | `.../sessions.sqlite` | Index of the sessions, which can be deleted and rebuilt |
 | `.../inventory.json` | Last inventory |
+| `.../watch.json` | Dates, sizes and digests of the watched files at the last analysis |
 | `.../backups/` | History of the edited files |
 | `.../library/` | Shared skills |
 | `.../audit.jsonl` | Audit journal |

@@ -30,6 +30,10 @@ public:
     /// Analyses the computer again.
     /// @param popup Shows the progress pop-up.
     virtual void synchronize(bool popup, std::function<void()> done = {}) = 0;
+    /// To be called after the application itself changed files of the agents: they are not reported as external changes.
+    virtual void acknowledge() = 0;
+    /// The session index now matches the sessions of @p snapshot.
+    virtual void sessionsIndexed(const WatchSnapshot& snapshot) = 0;
     [[nodiscard]] virtual const std::optional<SyncReport>& lastSync() const = 0;
     [[nodiscard]] virtual QWidget* window() = 0;
 };

@@ -613,5 +613,13 @@
   "Next match": "次の一致",
   "%1 of %2": "%1 / %2",
   "No match": "一致なし",
-  "%1 messages hidden. Search, or export the session, to read them.": "%1 件のメッセージが非表示です。検索するか、セッションをエクスポートすると読めます。"
+  "%1 messages hidden. Search, or export the session, to read them.": "%1 件のメッセージが非表示です。検索するか、セッションをエクスポートすると読めます。",
+  "%1 new": "新規 %1",
+  "%1 modified": "変更 %1",
+  "%1 removed": "削除 %1",
+  "Resync": "再同期",
+  "Later": "後で",
+  "Files changed since the last analysis.": "前回の分析以降にファイルが変更されました。",
+  "Resync to read what your agents changed since the last analysis?": "再同期して、前回の分析以降にエージェントが変更した内容を読み込みますか？",
+  "%1 also changed on the disk. Saving replaces that version.": "%1 はディスク上でも変更されています。保存するとそのバージョンが置き換えられます。"
 }

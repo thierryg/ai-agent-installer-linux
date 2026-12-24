@@ -613,5 +613,13 @@
   "Next match": "Coincidencia siguiente",
   "%1 of %2": "%1 de %2",
   "No match": "Sin coincidencias",
-  "%1 messages hidden. Search, or export the session, to read them.": "%1 mensajes ocultos. Busque o exporte la sesión para leerlos."
+  "%1 messages hidden. Search, or export the session, to read them.": "%1 mensajes ocultos. Busque o exporte la sesión para leerlos.",
+  "%1 new": "%1 nuevos",
+  "%1 modified": "%1 modificados",
+  "%1 removed": "%1 eliminados",
+  "Resync": "Resincronizar",
+  "Later": "Más tarde",
+  "Files changed since the last analysis.": "Hay archivos que han cambiado desde el último análisis.",
+  "Resync to read what your agents changed since the last analysis?": "¿Resincronizar para leer lo que sus agentes han cambiado desde el último análisis?",
+  "%1 also changed on the disk. Saving replaces that version.": "%1 también ha cambiado en el disco. Al guardar se reemplaza esa versión."
 }

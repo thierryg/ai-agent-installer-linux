@@ -271,6 +271,7 @@ private:
             context.audit.record("repository.setup", path, status);
             return status;
         }, T("Repository configured. Review the changes with git diff, then commit them."), [this] {
+            m_shell.acknowledge();
             m_shell.invalidate();
             scan();
         });
@@ -307,7 +308,10 @@ public:
             const auto context = m_shell.context();
             const Status status = context->hooks.deployGitHooks(scope());
             context->audit.record("hook.deploy", scope(), status);
-            if (report(m_shell, status, T("Git hooks activated"))) reload();
+            if (report(m_shell, status, T("Git hooks activated"))) {
+                m_shell.acknowledge();
+                reload();
+            }
         }));
         body()->addWidget(m_deploy);
         auto* card = new Card;
@@ -331,6 +335,7 @@ public:
             const auto count = document ? m_shell.context()->hooks.importHooks(scope(), *document) : Result<int>(std::unexpected(document.error()));
             if (!count) return showError(m_shell.window(), count.error());
             m_shell.toast(T("%1 hooks imported, disabled").arg(*count));
+            m_shell.acknowledge();
             reload();
         }));
         transfer->body()->addLayout(buttons);
@@ -389,7 +394,7 @@ private:
     }
     void apply(const QString& action, const Hook& hook, const Status& status, const QString& success) {
         m_shell.context()->audit.record(action, hook.productId + u'/' + hook.event, status, hook.command);
-        report(m_shell, status, success);
+        if (report(m_shell, status, success)) m_shell.acknowledge();
         reload();
     }
 
@@ -451,6 +456,7 @@ private:
         }));
         if (dialog.exec() == QDialog::Accepted) {
             m_shell.toast(T("Hook saved"));
+            m_shell.acknowledge();
             reload();
         }
     }
@@ -502,7 +508,10 @@ public:
             const auto context = m_shell.context();
             const Status status = context->mcp.remove(*context->catalog.product(r->productId), m_scope->currentData().toString(), r->server.name);
             context->audit.record("mcp.remove", r->server.name, status);
-            if (report(m_shell, status, T("Server deleted"))) reload();
+            if (report(m_shell, status, T("Server deleted"))) {
+                m_shell.acknowledge();
+                reload();
+            }
         }));
         body()->addLayout(row);
         auto* card = new Card;
@@ -587,6 +596,7 @@ private:
         }));
         if (dialog.exec() == QDialog::Accepted) {
             m_shell.toast(T("Server saved. Restart the agent to use it."));
+            m_shell.acknowledge();
             reload();
         }
     }

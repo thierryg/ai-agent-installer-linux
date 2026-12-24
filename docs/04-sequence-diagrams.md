@@ -23,7 +23,9 @@ sequenceDiagram
   U->>W: choose the repositories
 ```
 
-At the next starts, the same analysis runs in the background, and `Discovery::compare` gives the difference with the saved inventory.
+At the next starts, the saved inventory is shown and a banner offers a resync, which runs the same analysis: `Discovery::compare` then gives the difference with the saved inventory.
+
+While the window is visible, `ChangeWatcher::capture` takes a snapshot every 20 seconds (dates, sizes and digests, never the contents) and `ChangeWatcher::compare` compares it with the one of the last analysis. The differences feed the banner and the dots of the sidebar. A page that writes a file of an agent calls `Shell::acknowledge()`, so that the change is not announced as an external one.
 
 ## Install an agent
 

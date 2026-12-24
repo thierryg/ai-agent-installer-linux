@@ -18,6 +18,7 @@
 #include <QTabWidget>
 #include <QWheelEvent>
 #include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QListWidget>
 #include <QScrollBar>
 #include <QJsonObject>
@@ -387,6 +388,119 @@ TEST_F(InterfaceTest, ABackgroundRefreshKeepsThePlaceInTheSessions) {
     ASSERT_TRUE(waitFor([&] { return table->rowCount() == 40; }));
     EXPECT_EQ(table->verticalScrollBar()->value(), 0);
     EXPECT_EQ(table->currentRow(), 0);
+}
+
+TEST_F(InterfaceTest, ExternalChangesAreAnnouncedUntilTheResync) {
+    settings.updateChecksEnabled = false;
+    put(".claude/commands/open.md", "first");
+    openWindow();
+    sync();
+    window->start();
+    auto* banner = window->findChild<QFrame*>("changes");
+    EXPECT_FALSE(banner->isVisible());
+
+    const auto check = [&](std::size_t expected) {
+        return waitFor([&] { window->checkChanges(); QCoreApplication::processEvents(); return window->changes().size() == expected; });
+    };
+    // A change made here is not an external one, whatever the page that did it.
+    window->navigate("editor");
+    idle();
+    ASSERT_TRUE(check(0));
+    auto* tree = page()->findChild<QTreeWidget*>();
+    auto* text = page()->findChild<QPlainTextEdit*>();
+    const auto select = [&] {
+        for (QTreeWidgetItemIterator it(tree); *it; ++it)
+            if ((*it)->toolTip(0) == home(".claude/commands/open.md")) tree->setCurrentItem(*it);
+    };
+    select();
+    ASSERT_EQ(text->toPlainText(), QString("first"));
+    text->setPlainText("ours");
+    text->document()->setModified(true);
+    button(page(), "Save")->click();
+    idle();
+    ASSERT_EQ(get(".claude/commands/open.md"), QByteArray("ours"));
+    QElapsedTimer settle;
+    settle.start();
+    waitFor([&] { return settle.elapsed() > 1500; });
+    ASSERT_TRUE(check(0));
+    EXPECT_FALSE(banner->isVisible());
+
+    put(".claude/projects/-p/cccc-1.jsonl", get(".claude/projects/-p/aaaa-1111.jsonl").replace("aaaa-1111", "cccc-1"));
+    put(".claude/skills/extra/SKILL.md", "---\nname: extra\ndescription: d\n---\n");
+    put(".claude/commands/open.md", "theirs");
+    ASSERT_TRUE(check(3));
+    EXPECT_TRUE(banner->isVisible());
+    const QString message = banner->findChild<QLabel*>()->text();
+    EXPECT_TRUE(message.contains("Sessions: 1 new")) << message.toStdString();
+    EXPECT_TRUE(message.contains("Skills and files: 1 new, 1 modified")) << message.toStdString();
+    window->navigate("sessions");
+    idle();
+    screenshot(*window, "changes");
+    window->resize(600, 820);
+    settle.start();
+    waitFor([&] { return settle.elapsed() > 300; });
+    screenshot(*window, "changes-600");
+    window->resize(1240, 820);
+    ASSERT_TRUE(window->reloadContext()); // Another interface, same news.
+    idle();
+    banner = window->centralWidget()->findChild<QFrame*>("changes");
+    ASSERT_TRUE(check(3));
+    EXPECT_TRUE(banner->isVisible());
+
+    button(banner, "Later")->click();
+    EXPECT_FALSE(banner->isVisible());
+    ASSERT_TRUE(check(3));
+    EXPECT_FALSE(banner->isVisible());
+    put(".claude/skills/other/SKILL.md", "---\nname: other\ndescription: d\n---\n");
+    ASSERT_TRUE(check(4));
+    EXPECT_TRUE(banner->isVisible());
+
+    window->navigate("editor");
+    idle();
+    tree = page()->findChild<QTreeWidget*>();
+    text = page()->findChild<QPlainTextEdit*>();
+    select();
+    put(".claude/commands/open.md", "theirs again");
+    button(banner, "Resync")->click();
+    ASSERT_TRUE(waitFor([&] { return window->changes().empty() && !popup(); }));
+    idle();
+    EXPECT_FALSE(banner->isVisible());
+    EXPECT_EQ(text->toPlainText(), QString("theirs again")) << "the open file follows the disk";
+    text->setPlainText("typing");
+    text->document()->setModified(true);
+    put(".claude/commands/open.md", "once more");
+    sync();
+    EXPECT_EQ(text->toPlainText(), QString("typing"));
+    text->document()->setModified(false);
+    window->navigate("sessions", "parser");
+    EXPECT_TRUE(waitFor([this] { return page()->findChild<DataTable*>()->rowCount() == 2; }));
+}
+
+TEST_F(InterfaceTest, EachLaunchOffersAResync) {
+    settings.updateChecksEnabled = false;
+    openWindow();
+    sync();
+    window.reset();
+    put(".claude/skills/extra/SKILL.md", "---\nname: extra\ndescription: d\n---\n");
+    openWindow();
+    window->start();
+    ASSERT_TRUE(window->lastSync()) << "the last known state is shown at once";
+    auto* banner = window->findChild<QFrame*>("changes");
+    EXPECT_TRUE(banner->isVisible());
+    ASSERT_TRUE(waitFor([this] { return window->changes().size() == 1; }));
+    EXPECT_TRUE(banner->findChild<QLabel*>()->text().contains("Skills and files: 1 new"));
+    screenshot(*window, "launch");
+    sync();
+    EXPECT_FALSE(banner->isVisible());
+
+    window.reset();
+    openWindow(); // Nothing changed: the offer remains.
+    window->start();
+    idle();
+    banner = window->findChild<QFrame*>("changes");
+    EXPECT_TRUE(banner->isVisible());
+    button(banner, "Later")->click();
+    EXPECT_FALSE(banner->isVisible());
 }
 
 TEST_F(InterfaceTest, HookCheckBoxDisablesTheHook) {

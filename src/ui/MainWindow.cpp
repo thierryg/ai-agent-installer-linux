@@ -7,23 +7,69 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QMenu>
+#include <QPainter>
 #include <QProgressBar>
 #include <QAbstractSpinBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QToolButton>
+#include <array>
 
 namespace aam {
 namespace {
 
+constexpr auto kWatchInterval = std::chrono::seconds(20);
 constexpr int kCompactBelow = 980; ///< Window width under which the sidebar shows only icons.
 
 /// Analysis of the computer followed by the session index.
 struct SyncResult {
     Result<SyncReport> report;
     std::optional<Error> indexError;
+    WatchSnapshot files; ///< Taken before the analysis: what changes meanwhile is reported afterwards.
 };
+
+/// Pages that show the files of @p key.
+QStringList pagesOf(const WatchKey& key) {
+    QStringList pages;
+    switch (key.area) {
+    case WatchArea::Agents: pages = {"agents", "dashboard", "environment"}; break;
+    case WatchArea::Editors: pages = {"ide", "environment"}; break;
+    case WatchArea::Models: pages = {"models", "dashboard", "environment"}; break;
+    case WatchArea::Sessions: pages = {"sessions", "dashboard"}; break;
+    case WatchArea::Documents: pages = {"editor", "environment"}; break;
+    case WatchArea::Hooks: pages = {"hooks", "editor", "environment"}; break;
+    case WatchArea::Mcp: pages = {"mcp", "editor", "environment"}; break;
+    }
+    if (!key.scope.isEmpty())
+        pages << QStringLiteral("repositories");
+    return pages;
+}
+
+/// "2 new, 1 modified"
+QString countChanges(const std::vector<WatchChange>& changes, const std::function<bool(const WatchKey&)>& matches) {
+    std::array<int, 3> counts{};
+    for (const WatchChange& change : changes)
+        if (matches(change.key))
+            ++counts[static_cast<std::size_t>(change.kind)];
+    QStringList parts;
+    if (counts[0] > 0) parts << T("%1 new").arg(counts[0]);
+    if (counts[1] > 0) parts << T("%1 modified").arg(counts[1]);
+    if (counts[2] > 0) parts << T("%1 removed").arg(counts[2]);
+    return parts.join(QStringLiteral(", "));
+}
+
+/// The icon of a page whose files changed carries a dot, also visible in the compact sidebar.
+QIcon withDot(const QIcon& base) {
+    QPixmap pixmap = base.pixmap(20, 20);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(Theme::current().sidebar, 1.5));
+    painter.setBrush(Theme::current().warning);
+    painter.drawEllipse(QRectF(12, 0.5, 7.5, 7.5));
+    return QIcon(pixmap);
+}
 
 } // namespace
 
@@ -34,6 +80,7 @@ MainWindow::MainWindow(std::shared_ptr<AppContext> context) : m_context(std::mov
     m_toastTimer.setSingleShot(true);
     qApp->installEventFilter(this);
     connect(&m_toastTimer, &QTimer::timeout, this, [this] { if (m_toast) m_toast->hide(); });
+    connect(&m_watchTimer, &QTimer::timeout, this, [this] { checkChanges(); });
     connect(&m_updateTimer, &QTimer::timeout, this, [this] { checkUpdates(); });
     connect(new QShortcut(QKeySequence::HelpContents, this), &QShortcut::activated, this, [this] { navigate("help", m_current); });
     connect(new QShortcut(QKeySequence::Refresh, this), &QShortcut::activated, this, [this] { synchronize(true); });
@@ -119,7 +166,24 @@ void MainWindow::buildInterface() {
     m_busy->setStyleSheet(QStringLiteral("QProgressBar { min-height: 3px; max-height: 3px; border-radius: 0; background: transparent; }"));
     outer->addWidget(m_busy);
     layout->addWidget(m_sidebar);
-    layout->addWidget(m_stack, 1);
+    auto* content = new QVBoxLayout;
+    content->setSpacing(0);
+    m_banner = new QFrame;
+    m_banner->setObjectName(QStringLiteral("changes"));
+    auto* row = new QHBoxLayout(m_banner);
+    row->setContentsMargins(26, 8, 16, 8);
+    m_bannerText = makeLabel({});
+    m_bannerText->setTextFormat(Qt::PlainText);
+    row->addWidget(m_bannerText, 1);
+    row->addWidget(makeButton(T("Resync"), "refresh-cw", "primary", [this] { synchronize(true); }));
+    row->addWidget(makeButton(T("Later"), {}, "quiet", [this] {
+        m_offerResync = false;
+        m_dismissed = m_changes;
+        showChanges();
+    }));
+    content->addWidget(m_banner);
+    content->addWidget(m_stack, 1);
+    layout->addLayout(content, 1);
 
     m_toast = new QFrame(root);
     m_toast->setObjectName(QStringLiteral("toast"));
@@ -131,6 +195,7 @@ void MainWindow::buildInterface() {
     setCentralWidget(root);
     m_compact = width() >= kCompactBelow; // Forces the first call to apply.
     setCompact(!m_compact);
+    showChanges();
 }
 
 void MainWindow::setCompact(bool compact) {
@@ -163,12 +228,8 @@ void MainWindow::navigate(const QString& requested, const QString& argument) {
         page = info->create(*this);
         m_stack->addWidget(page);
     }
-    for (const PageInfo& other : pageRegistry()) {
-        const QString id = QLatin1String(other.id);
-        m_navigation[id]->setChecked(id == requested);
-        m_navigation[id]->setIcon(icon(QLatin1String(other.iconName), id == requested ? Theme::current().accent : Theme::current().muted));
-    }
     m_current = requested;
+    updateNavigation();
     m_stack->setCurrentWidget(page);
     page->activate(argument);
 }
@@ -220,6 +281,7 @@ bool MainWindow::reloadContext() {
     fillTrayMenu();
     if (m_updateTimer.isActive())
         m_updateTimer.start(std::chrono::hours(m_context->settings.updateIntervalHours));
+    acknowledge(); // The followed repositories may have changed.
     return true;
 }
 
@@ -248,7 +310,8 @@ void MainWindow::synchronize(bool popup, std::function<void()> done) {
     }
     m_synchronizing = true;
     const auto work = [context = m_context](const TaskContext& task) {
-        SyncResult result{context->discovery.synchronize(context->settings.repositories, task.scaled(0, 40)), {}};
+        WatchSnapshot files = context->watcher.capture(context->settings.repositories);
+        SyncResult result{context->discovery.synchronize(context->settings.repositories, task.scaled(0, 40)), {}, std::move(files)};
         if (!result.report)
             return result;
         task.report(T("Reading the sessions…"));
@@ -269,6 +332,11 @@ void MainWindow::synchronize(bool popup, std::function<void()> done) {
             m_sync = std::move(*result.report);
             if (!m_sync->changes.empty())
                 logInfo("discovery", QStringLiteral("%1 changes made outside the application").arg(m_sync->changes.size()));
+            m_seen = result.files;
+            if (result.indexError) // The sessions still have to be read.
+                result.files.replaceArea(WatchArea::Sessions, m_baseline.value_or(WatchSnapshot{}));
+            m_offerResync = false;
+            setBaseline(std::move(result.files));
         } else if (popup) {
             showError(this, result.report.error());
         } else {
@@ -278,8 +346,7 @@ void MainWindow::synchronize(bool popup, std::function<void()> done) {
             toast(result.indexError->message, "warning");
         invalidate();
         fillTrayMenu();
-        // The editor and the forms keep what the user is typing.
-        if (Page* page = m_pages.value(m_current); page && isVisible() && m_current != u"editor")
+        if (Page* page = m_pages.value(m_current); page && isVisible())
             page->activate({});
         if (done)
             done();
@@ -291,10 +358,132 @@ void MainWindow::synchronize(bool popup, std::function<void()> done) {
 }
 
 void MainWindow::start() {
-    if (!m_sync)
-        synchronize(false);
+    if (!m_baseline)
+        m_baseline = m_context->watcher.load();
+    if (!m_sync) {
+        if (auto inventory = m_context->discovery.lastInventory()) {
+            // Show the last known state at once, and let the user decide when to read the files again.
+            m_sync = SyncReport{false, std::move(*inventory), {}};
+            m_offerResync = true;
+            showChanges();
+            invalidate();
+            fillTrayMenu();
+            if (Page* page = m_pages.value(m_current); page && isVisible())
+                page->activate({});
+        } else {
+            synchronize(false);
+        }
+    }
+    checkChanges();
+    m_watchTimer.start(kWatchInterval);
     QTimer::singleShot(20'000, this, [this] { checkUpdates(); });
     m_updateTimer.start(std::chrono::hours(m_context->settings.updateIntervalHours));
+}
+
+void MainWindow::checkChanges() {
+    if (!m_baseline || m_checking || m_synchronizing || !isVisible() || isMinimized())
+        return;
+    m_checking = true;
+    m_watchTasks.run(this, [context = m_context](const TaskContext&) { return context->watcher.capture(context->settings.repositories); },
+                     [this, generation = m_watchGeneration, started = QDateTime::currentMSecsSinceEpoch()](WatchSnapshot files) {
+        m_checking = false;
+        // Repositories on a network share answer slowly: spend at most 5 % of the time on them.
+        const auto elapsed = std::chrono::milliseconds(std::max<qint64>(0, QDateTime::currentMSecsSinceEpoch() - started));
+        m_watchTimer.setInterval(std::max<std::chrono::milliseconds>(kWatchInterval, 20 * elapsed));
+        if (generation != m_watchGeneration)
+            return;
+        m_changes = ChangeWatcher::compare(*m_baseline, files, QDateTime::currentMSecsSinceEpoch());
+        m_seen = std::move(files);
+        showChanges();
+    });
+}
+
+void MainWindow::setBaseline(WatchSnapshot snapshot) {
+    ++m_watchGeneration;
+    if (const Status status = m_context->watcher.save(snapshot); !status)
+        logWarning("watcher", status.error().describe());
+    if (!m_seen)
+        m_seen = snapshot;
+    m_baseline = std::move(snapshot);
+    m_changes = ChangeWatcher::compare(*m_baseline, *m_seen, QDateTime::currentMSecsSinceEpoch());
+    showChanges();
+}
+
+void MainWindow::acknowledge() {
+    if (!m_baseline || !m_seen)
+        return;
+    const int generation = ++m_watchGeneration;
+    m_watchTasks.run(this, [context = m_context](const TaskContext&) { return context->watcher.capture(context->settings.repositories); },
+                     [this, generation](WatchSnapshot files) {
+        if (generation != m_watchGeneration)
+            return; // A later call or analysis covers this one.
+        WatchSnapshot baseline = *m_baseline;
+        baseline.absorb(*m_seen, files);
+        m_seen = std::move(files);
+        setBaseline(std::move(baseline));
+    });
+}
+
+void MainWindow::sessionsIndexed(const WatchSnapshot& snapshot) {
+    if (!m_baseline)
+        return;
+    WatchSnapshot baseline = *m_baseline;
+    baseline.replaceArea(WatchArea::Sessions, snapshot);
+    if (m_seen)
+        m_seen->replaceArea(WatchArea::Sessions, snapshot);
+    setBaseline(std::move(baseline));
+}
+
+QString MainWindow::changeSummary(const QString& page) const {
+    return countChanges(m_changes, [&page](const WatchKey& key) { return pagesOf(key).contains(page); });
+}
+
+void MainWindow::updateNavigation() {
+    for (const PageInfo& info : pageRegistry()) {
+        const QString id = QLatin1String(info.id);
+        const QString summary = changeSummary(id);
+        const QIcon image = icon(QLatin1String(info.iconName), id == m_current ? Theme::current().accent : Theme::current().muted);
+        QToolButton* button = m_navigation[id];
+        button->setChecked(id == m_current);
+        button->setIcon(summary.isEmpty() ? image : withDot(image));
+        button->setToolTip(summary.isEmpty() ? T(info.title) : T(info.title) + u'\n' + summary);
+    }
+}
+
+void MainWindow::showChanges() {
+    updateNavigation();
+    m_banner->setVisible(m_offerResync || (!m_changes.empty() && m_changes != m_dismissed));
+    if (m_banner->isHidden())
+        return;
+    static constexpr std::pair<WatchArea, const char*> areas[] = {
+        {WatchArea::Agents, "agents"}, {WatchArea::Editors, "ide"}, {WatchArea::Models, "models"}, {WatchArea::Sessions, "sessions"},
+        {WatchArea::Documents, "editor"}, {WatchArea::Hooks, "hooks"}, {WatchArea::Mcp, "mcp"}};
+    QStringList parts;
+    for (const auto& [area, page] : areas) {
+        const QString count = countChanges(m_changes, [wanted = area](const WatchKey& key) { return key.area == wanted; });
+        const auto info = std::ranges::find(pageRegistry(), QLatin1String(page), [](const PageInfo& p) { return QLatin1String(p.id); });
+        if (!count.isEmpty())
+            parts << QStringLiteral("%1: %2").arg(T(info->title), count);
+    }
+    QString text = parts.isEmpty() ? T("Resync to read what your agents changed since the last analysis?") : T("Files changed since the last analysis.") + u'\n' + parts.join(QStringLiteral("  ·  "));
+    if (m_offerResync && m_sync)
+        text += u'\n' + T("Last analysis: %1").arg(formatTime(m_sync->current.takenAt));
+    m_bannerText->setText(text);
+    QStringList names;
+    for (const WatchChange& change : m_changes) {
+        if (names.size() == 15) {
+            names << QStringLiteral("…");
+            break;
+        }
+        names << change.key.name;
+    }
+    m_bannerText->setToolTip(names.isEmpty() ? QString() : "<p style='white-space:pre'>" + names.join(u'\n').toHtmlEscaped() + "</p>");
+}
+
+void MainWindow::showEvent(QShowEvent* event) {
+    QMainWindow::showEvent(event);
+    if (m_watchTimer.isActive())
+        checkChanges();
 }
 
 void MainWindow::checkUpdates() {

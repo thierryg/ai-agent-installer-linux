@@ -613,5 +613,13 @@
   "Next match": "다음 결과",
   "%1 of %2": "%1 / %2",
   "No match": "결과 없음",
-  "%1 messages hidden. Search, or export the session, to read them.": "메시지 %1개가 숨겨져 있습니다. 검색하거나 세션을 내보내면 읽을 수 있습니다."
+  "%1 messages hidden. Search, or export the session, to read them.": "메시지 %1개가 숨겨져 있습니다. 검색하거나 세션을 내보내면 읽을 수 있습니다.",
+  "%1 new": "새 항목 %1개",
+  "%1 modified": "수정됨 %1개",
+  "%1 removed": "제거됨 %1개",
+  "Resync": "다시 동기화",
+  "Later": "나중에",
+  "Files changed since the last analysis.": "마지막 분석 이후 파일이 변경되었습니다.",
+  "Resync to read what your agents changed since the last analysis?": "마지막 분석 이후 에이전트가 변경한 내용을 읽도록 다시 동기화할까요?",
+  "%1 also changed on the disk. Saving replaces that version.": "%1이(가) 디스크에서도 변경되었습니다. 저장하면 해당 버전이 대체됩니다."
 }

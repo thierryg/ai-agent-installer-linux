@@ -613,5 +613,13 @@
   "Next match": "下一個相符項目",
   "%1 of %2": "%1 / %2",
   "No match": "沒有相符項目",
-  "%1 messages hidden. Search, or export the session, to read them.": "已隱藏 %1 則訊息。請搜尋或匯出工作階段以閱讀。"
+  "%1 messages hidden. Search, or export the session, to read them.": "已隱藏 %1 則訊息。請搜尋或匯出工作階段以閱讀。",
+  "%1 new": "%1 個新增",
+  "%1 modified": "%1 個已修改",
+  "%1 removed": "%1 個已移除",
+  "Resync": "重新同步",
+  "Later": "稍後",
+  "Files changed since the last analysis.": "自上次分析以來，有檔案已變更。",
+  "Resync to read what your agents changed since the last analysis?": "要重新同步以讀取代理自上次分析以來的變更嗎？",
+  "%1 also changed on the disk. Saving replaces that version.": "%1 在磁碟上也已變更。儲存會取代該版本。"
 }

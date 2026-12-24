@@ -37,6 +37,11 @@ public:
     bool reloadContext() override;
     void invalidate() override;
     void synchronize(bool popup, std::function<void()> done = {}) override;
+    void acknowledge() override;
+    void sessionsIndexed(const WatchSnapshot& snapshot) override;
+    /// Looks for files changed since the last analysis, and shows them above the page.
+    void checkChanges();
+    [[nodiscard]] const std::vector<WatchChange>& changes() const { return m_changes; }
     const std::optional<SyncReport>& lastSync() const override { return m_sync; }
     QWidget* window() override { return this; }
 
@@ -45,6 +50,7 @@ protected:
     bool eventFilter(QObject* object, QEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     void buildInterface();
@@ -52,6 +58,12 @@ private:
     void fillTrayMenu();
     void setCompact(bool compact);
     void checkUpdates();
+    /// @param snapshot State of the files that the interface now reflects.
+    void setBaseline(WatchSnapshot snapshot);
+    /// Shows m_changes in the banner and in the sidebar.
+    void showChanges();
+    [[nodiscard]] QString changeSummary(const QString& page) const;
+    void updateNavigation();
     void notify(const QString& title, const QString& text, const QString& page);
 
     std::shared_ptr<AppContext> m_context;
@@ -66,13 +78,24 @@ private:
     QFrame* m_toast{nullptr};
     QTimer m_toastTimer;
     QTimer m_updateTimer;
+    QTimer m_watchTimer;
+    QFrame* m_banner{nullptr};
+    QLabel* m_bannerText{nullptr};
+    std::optional<WatchSnapshot> m_baseline; ///< Files at the last analysis.
+    std::optional<WatchSnapshot> m_seen;     ///< Files at the last check.
+    std::vector<WatchChange> m_changes;
+    std::vector<WatchChange> m_dismissed;    ///< Changes for which the user chose "Later".
+    int m_watchGeneration{0};                ///< A check started before a new baseline is dropped.
+    bool m_checking{false};
+    bool m_offerResync{false};               ///< At each launch, even without a change.
     QSystemTrayIcon* m_tray{nullptr};
     std::unique_ptr<QMenu> m_trayMenu;
     QString m_notifiedPage;
     QStringList m_notifiedVersions;
     bool m_compact{false};
     bool m_synchronizing{false};
-    TaskRunner m_tasks; ///< Last member: its destructor waits for the workers.
+    TaskRunner m_watchTasks; ///< Apart, so that the checks do not animate the activity bar.
+    TaskRunner m_tasks; ///< Last members: their destructors wait for the workers.
 };
 
 } // namespace aam

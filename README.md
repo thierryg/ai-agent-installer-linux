@@ -8,7 +8,7 @@ A Linux tray application that installs, configures, checks, updates and moves yo
 
 ## What it does
 
-- **Finds what you already have**: agents, versions, configuration, editors, models, whatever the tool that installed them. Compares at each start.
+- **Finds what you already have**: agents, versions, configuration, editors, models, whatever the tool that installed them. Announces what your agents change meanwhile, with a resync button.
 - **Installs agents without touching the system**: private runtime, optional sandbox, return to the previous version.
 - **Explores your past sessions**: full-text search in all of them and inside each one, tokens, effort, tools, modified files; resume in a terminal or in the browser.
 - **Measures the usage**: by agent, model, directory, period, effort and tool.

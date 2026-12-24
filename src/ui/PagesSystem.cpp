@@ -233,6 +233,7 @@ private:
             m_importPassword->clear();
             if (!result) return showError(m_shell.window(), result.error());
             m_shell.toast(T("%1 files imported, %2 kept, %3 hooks to review").arg(result->written).arg(result->kept).arg(result->hooks));
+            m_shell.acknowledge();
             m_shell.invalidate();
         });
     }

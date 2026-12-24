@@ -47,6 +47,7 @@ public:
     /// Loads the editor and extension catalog.
     [[nodiscard]] Status load(const QString& catalogFile);
     [[nodiscard]] const std::vector<IdeExtension>& extensions() const { return m_extensions; }
+    [[nodiscard]] const std::vector<IdeEditor>& editors() const { return m_editors; }
     /// Every known editor, with the launcher path of the installed ones.
     [[nodiscard]] std::vector<IdeEditor> detect() const;
 

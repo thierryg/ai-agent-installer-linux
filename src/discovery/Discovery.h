@@ -10,6 +10,7 @@
 #include "repo/McpManager.h"
 #include "sessions/SessionIndex.h"
 
+#include <optional>
 #include <vector>
 
 namespace aam {
@@ -70,6 +71,12 @@ public:
 
     /// Scans, compares with the stored inventory and replaces it.
     [[nodiscard]] Result<SyncReport> synchronize(const QStringList& repositories, const TaskContext& task) const;
+
+    /// Inventory of the last analysis, without inspecting the computer; nothing before the first one.
+    [[nodiscard]] std::optional<Inventory> lastInventory() const;
+
+    /// Directories searched for the agents: PATH plus the usual per-user locations a desktop session may not have in it.
+    [[nodiscard]] static QStringList binaryDirectories(const Paths& paths);
 
     /// Git working trees among the directories where the agents already worked.
     [[nodiscard]] QStringList suggestRepositories(const SessionIndex& index) const;

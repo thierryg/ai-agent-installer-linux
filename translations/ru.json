@@ -613,5 +613,13 @@
   "Next match": "Следующее совпадение",
   "%1 of %2": "%1 из %2",
   "No match": "Нет совпадений",
-  "%1 messages hidden. Search, or export the session, to read them.": "Скрыто сообщений: %1. Воспользуйтесь поиском или экспортируйте сеанс, чтобы прочитать их."
+  "%1 messages hidden. Search, or export the session, to read them.": "Скрыто сообщений: %1. Воспользуйтесь поиском или экспортируйте сеанс, чтобы прочитать их.",
+  "%1 new": "новых: %1",
+  "%1 modified": "изменено: %1",
+  "%1 removed": "удалено: %1",
+  "Resync": "Синхронизировать",
+  "Later": "Позже",
+  "Files changed since the last analysis.": "С момента последнего анализа файлы изменились.",
+  "Resync to read what your agents changed since the last analysis?": "Синхронизировать, чтобы прочитать изменения, внесённые агентами после последнего анализа?",
+  "%1 also changed on the disk. Saving replaces that version.": "%1 также изменён на диске. Сохранение заменит эту версию."
 }

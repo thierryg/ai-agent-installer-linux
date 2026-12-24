@@ -4,7 +4,17 @@ This page describes what exists on the computer, including what you did by hand:
 
 ## Changes
 
-The computer is analyzed at each start of the application and with **Analyze again**. The result is compared with the previous one, and the table shows what was added, removed or modified in between.
+Each start of the application shows the last known state and offers a **Resync**. **Analyze again** does the same at any time. The result is compared with the previous one, and the table shows what was added, removed or modified in between.
+
+## Changes made while the application is open
+
+Your agents keep writing files. While the window is visible, the application looks every 20 seconds for new, modified or removed sessions, skills, instructions, settings, hooks, MCP servers, agents, extensions and models.
+
+- A banner above the page counts the changes. Point at it to see the names.
+- A dot marks the pages concerned in the sidebar.
+- **Resync** reads the changes. **Later** hides the banner until something else changes.
+
+A new session is announced at once. A session that is being written is announced again after one minute without activity. What you change in this application is not announced.
 
 ## Agents that are recognized
 

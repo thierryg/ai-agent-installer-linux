@@ -732,7 +732,10 @@ private:
         if (!install && !confirm(m_shell.window(), T("Remove"), T("Remove %1 from %2?").arg(extension->name, s->editor.name), T("Remove"), true)) return;
         performStatus(install ? T("Installing %1").arg(extension->name) : T("Removing %1").arg(extension->name), s->editor.name,
                       [install, editor = s->editor, item = *extension](AppContext& context, const TaskContext& task) { return install ? context.ide.install(editor, item, task) : context.ide.uninstall(editor, item, task); },
-                      install ? T("Extension installed") : T("Extension removed"), [this] { reload(); });
+                      install ? T("Extension installed") : T("Extension removed"), [this] {
+                          m_shell.acknowledge();
+                          reload();
+                      });
     }
 
     void configure() {

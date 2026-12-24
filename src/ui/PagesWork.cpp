@@ -622,12 +622,15 @@ private:
     }
 
     void refreshIndex() {
-        perform(T("Updating the session index"), T("Only new and modified files are read."), [](AppContext& context, const TaskContext& task) -> Result<RefreshReport> {
+        const auto files = std::make_shared<WatchSnapshot>();
+        perform(T("Updating the session index"), T("Only new and modified files are read."), [files](AppContext& context, const TaskContext& task) -> Result<RefreshReport> {
+            *files = context.watcher.capture(context.settings.repositories);
             const auto index = SessionIndex::open(context.paths.sessionIndexFile());
             if (!index) return std::unexpected(index.error());
             return (*index)->refresh(context.catalog, context.paths.home, task);
-        }, [this](const Result<RefreshReport>& result) {
+        }, [this, files](const Result<RefreshReport>& result) {
             if (!result) return showError(m_shell.window(), result.error());
+            m_shell.sessionsIndexed(*files);
             m_shell.toast(T("%1 files indexed").arg(result->indexed));
             m_shell.invalidate();
             search(true);
@@ -794,6 +797,7 @@ protected:
         load([](AppContext& context, const TaskContext&) { return context.documents.list(context.settings.repositories); },
              [this](std::vector<Document> documents) {
                  m_documents = std::move(documents);
+                 followDisk();
                  fillTree();
              });
     }
@@ -936,6 +940,7 @@ private:
         fillHistory();
         showDiff();
         updateButtons();
+        m_shell.acknowledge();
         reload();
     }
 
@@ -1011,19 +1016,36 @@ private:
         const auto copied = context->documents.copySkill(*m_document, context->catalog.product(target.product->currentData().toString()), target.scope->currentData().toString());
         if (!copied) return showError(m_shell.window(), copied.error());
         m_shell.toast(T("Skill copied"));
+        m_shell.acknowledge();
         reload();
     }
 
     void remove() {
         if (!m_document || !confirm(m_shell.window(), T("Delete"), T("Delete %1? A copy stays in the history.").arg(m_document->path), T("Delete"), true)) return;
         if (!report(m_shell, m_shell.context()->documents.remove(*m_document), T("File deleted"))) return;
+        m_shell.acknowledge();
+        close();
+        reload();
+    }
+
+    void close() {
         m_document.reset();
         m_text->clear();
         m_text->setEnabled(false);
         m_text->document()->setModified(false);
         m_path->setText(T("Choose a file on the left, or create one."));
         updateButtons();
-        reload();
+    }
+
+    /// Follows the open file when another program changed it, without losing what the user is typing.
+    void followDisk() {
+        if (!m_document || !m_document->exists) return;
+        const auto content = readFile(m_document->path, 5 * 1024 * 1024);
+        const bool gone = !content && content.error().code == ErrorCode::NotFound;
+        if (!gone && (!content || QString::fromUtf8(*content) == m_saved)) return;
+        if (m_text->document()->isModified()) return m_shell.toast(T("%1 also changed on the disk. Saving replaces that version.").arg(m_document->title), "warning");
+        if (gone) close();
+        else edit(Document(*m_document));
     }
 
     std::vector<Document> m_documents;

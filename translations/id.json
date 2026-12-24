@@ -613,5 +613,13 @@
   "Next match": "Hasil berikutnya",
   "%1 of %2": "%1 dari %2",
   "No match": "Tidak ada hasil",
-  "%1 messages hidden. Search, or export the session, to read them.": "%1 pesan disembunyikan. Cari atau ekspor sesi untuk membacanya."
+  "%1 messages hidden. Search, or export the session, to read them.": "%1 pesan disembunyikan. Cari atau ekspor sesi untuk membacanya.",
+  "%1 new": "%1 baru",
+  "%1 modified": "%1 diubah",
+  "%1 removed": "%1 dihapus",
+  "Resync": "Sinkronkan ulang",
+  "Later": "Nanti",
+  "Files changed since the last analysis.": "Ada berkas yang berubah sejak analisis terakhir.",
+  "Resync to read what your agents changed since the last analysis?": "Sinkronkan ulang untuk membaca perubahan yang dibuat agen Anda sejak analisis terakhir?",
+  "%1 also changed on the disk. Saving replaces that version.": "%1 juga berubah di disk. Menyimpan akan menggantikan versi tersebut."
 }

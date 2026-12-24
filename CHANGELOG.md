@@ -4,6 +4,9 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- Files changed by the agents while the application is open (sessions, skills, instructions, hooks, MCP servers, agents, extensions, models) are announced above every page, with a dot on the pages concerned and a **Resync** button.
+- Each launch shows the last known state at once and offers a resync, instead of analyzing the computer silently.
+- The editor shows the new content of the open file after a resync, and warns when unsaved changes would replace it.
 - Search inside a session (Ctrl+F), including the messages that a long conversation hides.
 - The wheel over a drop-down list, a date or a number scrolls the page instead of changing the value.
 - Tables scroll smoothly, and keep their position and selection when the data is refreshed in the background.

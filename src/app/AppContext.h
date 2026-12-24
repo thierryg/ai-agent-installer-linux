@@ -6,6 +6,7 @@
 #include "agents/AgentManager.h"
 #include "agents/SanityCheck.h"
 #include "backup/BackupManager.h"
+#include "discovery/ChangeWatcher.h"
 #include "discovery/Discovery.h"
 #include "editor/DocumentStore.h"
 #include "ide/IdeManager.h"
@@ -51,6 +52,7 @@ public:
     RepoConfigurator configurator;
     IdeManager ide;
     Discovery discovery;
+    ChangeWatcher watcher;
     BackupManager backup;
     ResumeService resume;
     TerminalLauncher terminal;

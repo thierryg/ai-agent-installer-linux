@@ -62,14 +62,18 @@ QString Discovery::updateHint(const Product& product, const QString& source) {
     return {};
 }
 
-void Discovery::scanAgents(Inventory& inventory, const TaskContext& task) const {
-    // Every PATH directory plus the usual per-user locations a desktop session may not have in PATH.
+QStringList Discovery::binaryDirectories(const Paths& paths) {
     QStringList directories = qEnvironmentVariable("PATH").split(u':', Qt::SkipEmptyParts);
-    directories << m_paths.userBinDir() << m_paths.home + "/bin" << m_paths.home + "/.npm-global/bin" << m_paths.home + "/.bun/bin"
-                << m_paths.home + "/.cargo/bin" << m_paths.home + "/.opencode/bin" << "/usr/local/bin" << "/home/linuxbrew/.linuxbrew/bin";
-    for (const QFileInfo& version : QDir(m_paths.home + "/.nvm/versions/node").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+    directories << paths.userBinDir() << paths.home + "/bin" << paths.home + "/.npm-global/bin" << paths.home + "/.bun/bin"
+                << paths.home + "/.cargo/bin" << paths.home + "/.opencode/bin" << "/usr/local/bin" << "/home/linuxbrew/.linuxbrew/bin";
+    for (const QFileInfo& version : QDir(paths.home + "/.nvm/versions/node").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
         directories << version.filePath() + "/bin";
     directories.removeDuplicates();
+    return directories;
+}
+
+void Discovery::scanAgents(Inventory& inventory, const TaskContext& task) const {
+    const QStringList directories = binaryDirectories(m_paths);
 
     // The agents account for the first half of the scan, the other steps for the second half.
     const std::vector<const Product*> products = m_services.catalog.detectable();
@@ -264,6 +268,11 @@ Result<SyncReport> Discovery::synchronize(const QStringList& repositories, const
     if (const Status status = writeJsonObject(snapshotFile(), report.current.toJson(), true); !status)
         return std::unexpected(status.error());
     return report;
+}
+
+std::optional<Inventory> Discovery::lastInventory() const {
+    const auto object = readJsonObject(snapshotFile());
+    return object ? std::optional(Inventory::fromJson(*object)) : std::nullopt;
 }
 
 QStringList Discovery::suggestRepositories(const SessionIndex& index) const {

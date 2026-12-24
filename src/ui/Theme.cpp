@@ -63,6 +63,7 @@ QToolTip { background: @surface; color: @text; border: 1px solid @border; paddin
 #card[hoverable="true"]:hover { border-color: @accent; }
 #toast { background: @text; border-radius: 10px; }
 #toast QLabel { color: @window; }
+#changes { background: @accentSoft; border-bottom: 1px solid @border; }
 #notice { background: @accentSoft; border-radius: 10px; }
 QPushButton { background: @surface; border: 1px solid @border; border-radius: 8px; padding: 7px 14px; }
 QPushButton:hover { background: @surfaceAlt; }

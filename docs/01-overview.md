@@ -14,7 +14,7 @@ It serves two kinds of users with the same program:
 | Principle | Consequence in the code |
 |---|---|
 | Never pretend | A product without a verified Linux installation method is not installable: the catalog says why and gives the official link. |
-| Discover before acting | The computer is analyzed at the first launch and at each start. What was installed by hand is shown, never modified. |
+| Discover before acting | The computer is analyzed at the first launch; each start then offers a resync, and later changes are announced. What was installed by hand is shown, never modified. |
 | Reversible changes | Installations are transactions. Updates keep the previous version. Edited files have a history. |
 | No secret on disk | API keys go to the system keyring. Exports and logs are redacted. |
 | No blocked interface | Every file, process and network operation runs in a worker thread and can be cancelled. |

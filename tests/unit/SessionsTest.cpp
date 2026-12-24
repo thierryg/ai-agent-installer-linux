@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "TestSupport.h"
 #include "backup/BackupManager.h"
+#include "discovery/ChangeWatcher.h"
 #include "discovery/Discovery.h"
 #include "sessions/ResumeService.h"
 #include "sessions/SessionReader.h"
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <archive.h>
 #include <archive_entry.h>
+#include <QRegularExpression>
 #include <QJsonDocument>
 #include <sqlite3.h>
 
@@ -562,4 +564,75 @@ TEST_F(HomeTest, LocalModels) {
     EXPECT_EQ(models[1].name, QString("org/model"));
     EXPECT_EQ(models[2].sizeBytes, 123);
     EXPECT_FALSE(models[2].installedAt.isEmpty());
+}
+
+class ChangeWatcherTest : public DiscoveryTest {
+protected:
+    [[nodiscard]] ChangeWatcher watcher() { return ChangeWatcher({catalog, documents, hooks, mcp, ide}, paths); }
+    /// Changes since @p before, as "area kind name".
+    QStringList since(const WatchSnapshot& before, qint64 now = QDateTime::currentMSecsSinceEpoch() + 2 * ChangeWatcher::kQuietMs) {
+        QStringList result;
+        for (const WatchChange& c : ChangeWatcher::compare(before, watcher().capture({home("repo")}), now))
+            result << QStringLiteral("%1 %2 %3").arg(static_cast<int>(c.key.area)).arg(static_cast<int>(c.kind)).arg(c.key.name.section(u'/', -2));
+        return result;
+    }
+    DocumentStore documents{catalog, p};
+};
+
+TEST_F(ChangeWatcherTest, SeesEveryKindOfFile) {
+    put(".claude/projects/-p/one.jsonl", "{}\n");
+    put(".claude.json", R"({"counter":1,"mcpServers":{"files":{"command":"npx","env":{"TOKEN":"do-not-keep"}}}})");
+    const WatchSnapshot before = watcher().capture({home("repo")});
+    EXPECT_TRUE(since(before).isEmpty());
+
+    put(".claude.json", R"({"counter":2,"mcpServers":{"files":{"command":"npx","env":{"TOKEN":"do-not-keep"}}}})");
+    EXPECT_TRUE(since(before).isEmpty()) << "Claude Code rewrites this file all the time";
+
+    put(".claude/projects/-p/two.jsonl", "{}\n");
+    put(".claude/projects/-p/one/subagents/agent.jsonl", "{}\n");
+    put(".claude/skills/review/SKILL.md", "---\nname: review\ndescription: longer\n---\n");
+    put("repo/CLAUDE.md", "x");
+    put(".claude.json", R"({"mcpServers":{"files":{"command":"uvx"},"web":{"command":"npx"}}})");
+    makeExecutable(home(".local/bin/claude"), "#!/bin/sh\necho 2\n");
+    put("models/new.gguf", "x");
+    QDir().mkpath(home(".vscode/extensions/anthropic.claude-code-2.0.0"));
+    ASSERT_OK(hooks.add({}, {"claude-code", "PreToolUse", "Bash", "echo hi", 30, true, "test"}));
+    const QStringList changes = since(before);
+    for (const char* expected : {"0 1 claude-code", "1 0 extensions/anthropic.claude-code", "2 0 models/new.gguf", "3 0 -p/two.jsonl", "4 1 review/SKILL.md",
+                                 "4 0 repo/CLAUDE.md", "6 1 claude-code/files", "6 0 claude-code/web"})
+        EXPECT_TRUE(changes.contains(QLatin1String(expected))) << expected << " not in " << changes.join(", ").toStdString();
+    EXPECT_EQ(changes.filter(QRegularExpression("^5 0 ")).size(), 1);
+    EXPECT_TRUE(changes.filter("agent.jsonl").isEmpty());
+
+    QFile::remove(home(".claude/projects/-p/one.jsonl"));
+    EXPECT_TRUE(since(before).contains("3 2 -p/one.jsonl"));
+}
+
+TEST_F(ChangeWatcherTest, ARunningSessionIsReportedOnceQuiet) {
+    put(".claude/projects/-p/one.jsonl", "{}\n");
+    const WatchSnapshot before = watcher().capture({});
+    put(".claude/projects/-p/one.jsonl", "{}\n{}\n");
+    const qint64 written = QFileInfo(home(".claude/projects/-p/one.jsonl")).lastModified().toMSecsSinceEpoch();
+    EXPECT_TRUE(since(before, written + 1000).isEmpty());
+    EXPECT_EQ(since(before, written + ChangeWatcher::kQuietMs), QStringList{"3 1 -p/one.jsonl"});
+}
+
+TEST_F(ChangeWatcherTest, KeepsTheSnapshotWithoutSecrets) {
+    EXPECT_FALSE(watcher().load());
+    put(".claude.json", R"({"mcpServers":{"files":{"command":"npx","env":{"TOKEN":"do-not-keep"}}}})");
+    const WatchSnapshot snapshot = watcher().capture({});
+    ASSERT_OK(watcher().save(snapshot));
+    ASSERT_TRUE(watcher().load());
+    EXPECT_EQ(watcher().load()->entries, snapshot.entries);
+    EXPECT_FALSE(readFile(paths.data + "/watch.json")->contains("do-not-keep"));
+}
+
+TEST_F(ChangeWatcherTest, AbsorbsOnlyTheNewestChanges) {
+    WatchSnapshot baseline = watcher().capture({});
+    put(".claude/commands/theirs.md", "x"); // Another program, seen by a check.
+    const WatchSnapshot seen = watcher().capture({});
+    put(".claude/commands/ours.md", "x"); // The application.
+    put(".claude/projects/-p/one.jsonl", "{}\n"); // Still to be indexed.
+    baseline.absorb(seen, watcher().capture({}));
+    EXPECT_EQ(since(baseline), (QStringList{"3 0 -p/one.jsonl", "4 0 commands/theirs.md"}));
 }
