@@ -271,12 +271,15 @@ DataTable::DataTable(const QStringList& headers, int stretch, const QString& emp
     setSelectionMode(SingleSelection);
     setEditTriggers(NoEditTriggers);
     setHorizontalScrollMode(ScrollPerPixel);
+    setVerticalScrollMode(ScrollPerPixel);
+    verticalScrollBar()->setSingleStep(24); // Two rows for one notch of the wheel.
     setTabKeyNavigation(false);
     setIconSize({20, 20});
     setMinimumHeight(160);
 }
 
 void DataTable::beginRows() {
+    m_scroll = verticalScrollBar()->value();
     setSortingEnabled(false);
     setRowCount(0);
 }
@@ -313,6 +316,9 @@ void DataTable::endRows() {
     }
     horizontalHeader()->setSortIndicator(-1, Qt::AscendingOrder);
     setSortingEnabled(true);
+    // A refresh in the background must not move what the user is reading.
+    updateGeometries();
+    verticalScrollBar()->setValue(m_scroll);
     viewport()->update();
 }
 

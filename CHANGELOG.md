@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Search inside a session (Ctrl+F), including the messages that a long conversation hides.
+- The wheel over a drop-down list, a date or a number scrolls the page instead of changing the value.
+- Tables scroll smoothly, and keep their position and selection when the data is refreshed in the background.
+
 ## 1.0.0
 
 First version.

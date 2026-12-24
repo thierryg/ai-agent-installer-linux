@@ -515,7 +515,6 @@
   "Reasoning effort": "推理強度",
   "Reasoning tokens": "推理 Token",
   "Source file": "來源檔案",
-  "%1 messages hidden. Export the session to read everything.": "已隱藏 %1 則訊息。請匯出工作階段以閱讀全部內容。",
   "You": "您",
   "Terminal opened": "已開啟終端機",
   "The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser.": "Agent 會在終端機中啟動，並讓您能以自己的帳號從廠商網頁存取此工作階段。使用瀏覽器時，請保持終端機開啟。",
@@ -607,5 +606,12 @@
   "A README exists": "具有 README",
   "Hooks are declared": "已宣告 Hook",
   "Project skills are available": "有可用的專案 Skill",
-  "Environment files are ignored by Git": "Git 會忽略環境檔案"
+  "Environment files are ignored by Git": "Git 會忽略環境檔案",
+  "Search in this session…": "在此工作階段中搜尋…",
+  "All messages": "所有訊息",
+  "Previous match": "上一個相符項目",
+  "Next match": "下一個相符項目",
+  "%1 of %2": "%1 / %2",
+  "No match": "沒有相符項目",
+  "%1 messages hidden. Search, or export the session, to read them.": "已隱藏 %1 則訊息。請搜尋或匯出工作階段以閱讀。"
 }

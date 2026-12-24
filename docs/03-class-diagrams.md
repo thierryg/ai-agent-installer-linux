@@ -165,6 +165,11 @@ classDiagram
     +shellCommand(SessionSummary, fork) Result
     +openTerminal(...) Status
   }
+  class SessionSearch {
+    <<functions>>
+    +findInMessages(messages, query, role) TextMatches
+  }
+  SessionSearch ..> SessionMessage : positions
   SessionIndex ..> ISessionReader : makeSessionReader
   ISessionReader ..> Session
   Session *-- "*" SessionTurn

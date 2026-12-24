@@ -15,6 +15,7 @@ check() { # NAME COMMAND...
 refuse() { local name="$1"; shift; check "$name" bash -c '! "$@"' _ "$@"; }
 
 # Distribution detection.
+# shellcheck disable=SC2329  # Called through check().
 family() { printf '%s\n' "$2" "${3:-}" > "$TMP/os"; OS_RELEASE="$TMP/os" bash -c 'source scripts/common.sh; detect_system; echo "$FAMILY"' | grep -qx "$1"; }
 check "debian"  family debian "ID=debian"
 check "ubuntu"  family debian "ID=ubuntu" "ID_LIKE=debian"
@@ -51,6 +52,7 @@ refuse "program removed" test -e "$HOME/.local/bin/aam"
 refuse "autostart removed" test -e "$HOME/.config/autostart/ai-agent-manager.desktop"
 check "uninstall twice" ./uninstall.sh --yes
 check "purge" ./uninstall.sh --yes --purge
+rm -rf "$HOME/.cache/fontconfig" # Shared by every application: the uninstaller leaves it.
 check "nothing is left, nothing else is lost" bash -c 'cd "$HOME" && find . \( -path ./.local/bin -o -path ./.local/share/man -o -path ./.local/share/man/man1 -o -path ./.local/share/icons -o -path "./.local/share/icons/*" -o -path ./.local/libexec -o -path ./.cache \) -type d -empty -delete; find . -depth -type d -empty -path "./.local/*" ! -path ./.local/share/applications -delete; find . | sort | diff "$0" -' "$TMP/before"
 
 # A damaged manifest never leads outside the prefix.

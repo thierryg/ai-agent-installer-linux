@@ -41,6 +41,8 @@ public:
     QWidget* window() override { return this; }
 
 protected:
+    /// The wheel scrolls the page: it never changes a drop-down list or a number under the pointer.
+    bool eventFilter(QObject* object, QEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
 

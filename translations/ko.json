@@ -515,7 +515,6 @@
   "Reasoning effort": "추론 강도",
   "Reasoning tokens": "추론 토큰",
   "Source file": "원본 파일",
-  "%1 messages hidden. Export the session to read everything.": "메시지 %1개가 숨겨져 있습니다. 모두 읽으려면 세션을 내보내십시오.",
   "You": "사용자",
   "Terminal opened": "터미널이 열렸습니다",
   "The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser.": "에이전트가 터미널에서 시작되며, 사용자 계정으로 공급업체 웹 페이지에서 이 세션에 접근할 수 있게 됩니다. 브라우저를 사용하는 동안 터미널을 열어 두십시오.",
@@ -607,5 +606,12 @@
   "A README exists": "README가 있음",
   "Hooks are declared": "훅이 선언됨",
   "Project skills are available": "프로젝트 스킬을 사용할 수 있음",
-  "Environment files are ignored by Git": "환경 파일이 Git에서 무시됨"
+  "Environment files are ignored by Git": "환경 파일이 Git에서 무시됨",
+  "Search in this session…": "이 세션에서 검색…",
+  "All messages": "모든 메시지",
+  "Previous match": "이전 결과",
+  "Next match": "다음 결과",
+  "%1 of %2": "%1 / %2",
+  "No match": "결과 없음",
+  "%1 messages hidden. Search, or export the session, to read them.": "메시지 %1개가 숨겨져 있습니다. 검색하거나 세션을 내보내면 읽을 수 있습니다."
 }

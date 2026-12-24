@@ -6,6 +6,16 @@ Retrouvez toutes les conversations passées de Claude Code, Codex CLI, Gemini CL
 
 Tapez des mots de la conversation, ou collez un identifiant de session. Tous les mots doivent correspondre ; les accents et les majuscules sont ignorés. Combinez avec l'agent, le dossier, le modèle, l'effort de raisonnement et les dates.
 
+## Recherche dans une session
+
+Ouvrez l'onglet **Conversation**, ou appuyez sur Ctrl+F, puis tapez un mot ou une expression. La recherche porte sur toute la session, y compris les messages masqués d'une longue conversation : l'affichage se place sur le passage trouvé.
+
+- Entrée ou F3 : résultat suivant. Maj+Entrée ou Maj+F3 : résultat précédent.
+- La liste à côté du texte limite la recherche à vos messages, à l'agent ou aux outils.
+- Les accents et les majuscules sont ignorés. Contrairement à la recherche au-dessus de la liste, les mots doivent se suivre.
+
+Après une recherche au-dessus de la liste, ses mots sont déjà recherchés dans la session que vous sélectionnez.
+
 ## Détails
 
 - **Vue d'ensemble** : identifiant, début et fin, durée, temps actif, dossier, branche Git, modèles, effort et tokens.

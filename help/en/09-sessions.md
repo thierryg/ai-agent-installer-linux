@@ -6,6 +6,16 @@ Find every past conversation of Claude Code, Codex CLI, Gemini CLI, Qwen Code, G
 
 Type words of the conversation, or paste a session ID. Every word must match; accents and case are ignored. Combine with the agent, the directory, the model, the reasoning effort and the dates.
 
+## Search inside a session
+
+Open the **Conversation** tab, or press Ctrl+F, and type a word or a phrase. The whole session is searched, including the messages that a long conversation hides: the view moves to the passage.
+
+- Enter or F3: next match. Shift+Enter or Shift+F3: previous match.
+- The list next to the text restricts the search to your messages, to the agent or to the tools.
+- Accents and case are ignored. Unlike the search above the list, the words must follow each other.
+
+After a search above the list, its words are already looked up in the session that you select.
+
 ## Details
 
 - **Overview**: ID, start and end, duration, active time, directory, Git branch, models, effort and tokens.

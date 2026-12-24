@@ -515,7 +515,6 @@
   "Reasoning effort": "Upaya penalaran",
   "Reasoning tokens": "Token penalaran",
   "Source file": "File sumber",
-  "%1 messages hidden. Export the session to read everything.": "%1 pesan disembunyikan. Ekspor sesi untuk membaca semuanya.",
   "You": "Anda",
   "Terminal opened": "Terminal dibuka",
   "The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser.": "Agen dimulai di terminal dan membuat sesi ini dapat diakses dari halaman web vendor dengan akun Anda. Biarkan terminal terbuka selama Anda menggunakan browser.",
@@ -607,5 +606,12 @@
   "A README exists": "README tersedia",
   "Hooks are declared": "Hook telah dideklarasikan",
   "Project skills are available": "Skill proyek tersedia",
-  "Environment files are ignored by Git": "File lingkungan diabaikan oleh Git"
+  "Environment files are ignored by Git": "File lingkungan diabaikan oleh Git",
+  "Search in this session…": "Cari dalam sesi ini…",
+  "All messages": "Semua pesan",
+  "Previous match": "Hasil sebelumnya",
+  "Next match": "Hasil berikutnya",
+  "%1 of %2": "%1 dari %2",
+  "No match": "Tidak ada hasil",
+  "%1 messages hidden. Search, or export the session, to read them.": "%1 pesan disembunyikan. Cari atau ekspor sesi untuk membacanya."
 }

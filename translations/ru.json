@@ -515,7 +515,6 @@
   "Reasoning effort": "Уровень рассуждений",
   "Reasoning tokens": "Токены рассуждений",
   "Source file": "Исходный файл",
-  "%1 messages hidden. Export the session to read everything.": "Скрыто сообщений: %1. Экспортируйте сеанс, чтобы прочитать всё.",
   "You": "Вы",
   "Terminal opened": "Терминал открыт",
   "The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser.": "Агент запускается в терминале и делает этот сеанс доступным на веб-странице поставщика под вашей учётной записью. Не закрывайте терминал, пока работаете в браузере.",
@@ -607,5 +606,12 @@
   "A README exists": "Есть файл README",
   "Hooks are declared": "Хуки объявлены",
   "Project skills are available": "Навыки проекта доступны",
-  "Environment files are ignored by Git": "Файлы окружения игнорируются Git"
+  "Environment files are ignored by Git": "Файлы окружения игнорируются Git",
+  "Search in this session…": "Поиск в этом сеансе…",
+  "All messages": "Все сообщения",
+  "Previous match": "Предыдущее совпадение",
+  "Next match": "Следующее совпадение",
+  "%1 of %2": "%1 из %2",
+  "No match": "Нет совпадений",
+  "%1 messages hidden. Search, or export the session, to read them.": "Скрыто сообщений: %1. Воспользуйтесь поиском или экспортируйте сеанс, чтобы прочитать их."
 }

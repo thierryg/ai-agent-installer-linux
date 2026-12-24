@@ -515,7 +515,6 @@
   "Reasoning effort": "推論レベル",
   "Reasoning tokens": "推論トークン",
   "Source file": "ソースファイル",
-  "%1 messages hidden. Export the session to read everything.": "%1 件のメッセージが非表示です。すべて読むにはセッションをエクスポートしてください。",
   "You": "あなた",
   "Terminal opened": "ターミナルを開きました",
   "The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser.": "エージェントがターミナルで起動し、あなたのアカウントでベンダーの Web ページからこのセッションにアクセスできるようになります。ブラウザーの使用中はターミナルを開いたままにしてください。",
@@ -607,5 +606,12 @@
   "A README exists": "README がある",
   "Hooks are declared": "フックが宣言されている",
   "Project skills are available": "プロジェクトのスキルが利用できる",
-  "Environment files are ignored by Git": "環境ファイルが Git で無視されている"
+  "Environment files are ignored by Git": "環境ファイルが Git で無視されている",
+  "Search in this session…": "このセッション内を検索…",
+  "All messages": "すべてのメッセージ",
+  "Previous match": "前の一致",
+  "Next match": "次の一致",
+  "%1 of %2": "%1 / %2",
+  "No match": "一致なし",
+  "%1 messages hidden. Search, or export the session, to read them.": "%1 件のメッセージが非表示です。検索するか、セッションをエクスポートすると読めます。"
 }

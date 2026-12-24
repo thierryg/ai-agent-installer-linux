@@ -15,6 +15,14 @@
 #include <QProgressBar>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QTabWidget>
+#include <QWheelEvent>
+#include <QTreeWidget>
+#include <QListWidget>
+#include <QScrollBar>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QTextBrowser>
 #include <thread>
 
 using namespace aam;
@@ -41,6 +49,24 @@ ProgressDialog* popup() {
     for (QWidget* widget : QApplication::topLevelWidgets())
         if (auto* dialog = dynamic_cast<ProgressDialog*>(widget); dialog && dialog->isVisible()) return dialog;
     return nullptr;
+}
+
+void press(QWidget* widget, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    widget->window()->activateWindow();
+    widget->setFocus();
+    for (const auto type : {QEvent::ShortcutOverride, QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent event(type, key, modifiers);
+        QApplication::sendEvent(widget, &event);
+    }
+}
+
+/// One notch of a mouse wheel, sent as steps of @p delta: high-resolution wheels and touchpads send small ones.
+void turnWheel(QWidget* widget, int notches, int delta) {
+    const QPointF center = widget->rect().center();
+    for (int sent = 0; sent < std::abs(notches) * 120; sent += delta) {
+        QWheelEvent event(center, widget->mapToGlobal(center), {0, notches > 0 ? -delta : delta}, {0, notches > 0 ? -delta : delta}, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(widget, &event);
+    }
 }
 
 } // namespace
@@ -213,6 +239,154 @@ TEST_F(InterfaceTest, DashboardAndSessionsShowTheIndexedData) {
     EXPECT_TRUE(waitFor([this] { return page()->findChild<DataTable*>()->rowCount() == 0; }));
     page()->findChild<QLineEdit*>()->setText("aaaa-1111"); // An identifier also works.
     EXPECT_TRUE(waitFor([this] { return page()->findChild<DataTable*>()->rowCount() == 1; }));
+}
+
+TEST_F(InterfaceTest, SearchInsideASessionReachesTheHiddenMessages) {
+    const QString stamp = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    QByteArray lines;
+    for (int i = 0; i < 1000; ++i) {
+        QString text = QStringLiteral("message %1\n    indented").arg(i);
+        if (i == 10 || i == 500) text += QStringLiteral(" Clé  <b>needle</b>");
+        if (i == 700) text = QString(20'000, u'x') + QStringLiteral(" the needle") + QString(9'000, u'y');
+        lines += QJsonDocument(QJsonObject{{"type", "user"}, {"sessionId", "long-session"}, {"timestamp", stamp}, {"cwd", home("project")},
+                                           {"message", QJsonObject{{"role", "user"}, {"content", text}}}}).toJson(QJsonDocument::Compact) + '\n';
+    }
+    put(".claude/projects/-p/long-session.jsonl", lines);
+    openWindow();
+    sync();
+    window->navigate("sessions", "long-session");
+    ASSERT_TRUE(waitFor([this] { return page()->findChild<DataTable*>()->rowCount() == 1; }));
+    idle();
+    auto* text = page()->findChild<QLineEdit*>("sessionSearch");
+    auto* position = page()->findChild<QLabel*>("sessionSearchPosition");
+    auto* tabs = page()->findChild<QTabWidget*>();
+    tabs->setCurrentIndex(1);
+    auto* view = tabs->currentWidget()->findChild<QTextBrowser*>();
+    EXPECT_TRUE(text->text().isEmpty()) << "an identifier is not a text to look up";
+    EXPECT_FALSE(view->toPlainText().contains("message 500"));
+    // The highlighted text must be exactly the match, wherever it is.
+    const auto current = [&] {
+        for (const auto& mark : view->extraSelections())
+            if (mark.format.foreground().style() != Qt::NoBrush) return mark.cursor.selectedText();
+        return QString();
+    };
+    const auto visible = [&] {
+        const QPoint center = view->cursorRect().center();
+        return view->viewport()->rect().contains(center) && view->viewport()->visibleRegion().contains(center); // Also inside the page.
+    };
+
+    window->activateWindow();
+    text->setFocus();
+    ASSERT_TRUE(waitFor([&] { return text->hasFocus(); }));
+    text->setText("NEEDLE");
+    ASSERT_TRUE(waitFor([&] { return position->text() == u"1 of 3"; })) << position->text().toStdString();
+    EXPECT_EQ(current(), QString("needle"));
+    EXPECT_TRUE(visible());
+    press(text, Qt::Key_Return);
+    EXPECT_EQ(position->text(), QString("2 of 3"));
+    EXPECT_TRUE(view->toPlainText().contains("message 500"));
+    EXPECT_EQ(current(), QString("needle"));
+    EXPECT_TRUE(visible());
+    screenshot(*window, "session-search");
+    press(text, Qt::Key_Return);
+    EXPECT_EQ(position->text(), QString("3 of 3"));
+    EXPECT_EQ(current(), QString("needle"));
+    EXPECT_TRUE(visible());
+    press(text, Qt::Key_Return);
+    EXPECT_EQ(position->text(), QString("1 of 3"));
+    press(text, Qt::Key_Return, Qt::ShiftModifier);
+    EXPECT_EQ(position->text(), QString("3 of 3"));
+
+    text->setText("cle <b>");
+    EXPECT_TRUE(waitFor([&] { return position->text() == u"No match"; })); // Two spaces in the text.
+    text->setText("cle");
+    EXPECT_TRUE(waitFor([&] { return position->text() == u"1 of 2"; }));
+    EXPECT_EQ(current(), QStringLiteral("Clé"));
+    text->clear();
+    EXPECT_TRUE(waitFor([&] { return position->text().isEmpty() && view->extraSelections().isEmpty(); }));
+
+    // The words of the global search are looked up in the selected session.
+    page()->findChild<QLineEdit*>()->setText("needle indented");
+    EXPECT_TRUE(waitFor([&] { return text->text() == u"indented" && position->text().startsWith("1 of "); })) << text->text().toStdString();
+}
+
+TEST_F(InterfaceTest, TheWheelMovesEveryList) {
+    openWindow();
+    sync();
+    window->resize(1240, 860);
+    for (const PageInfo& info : pageRegistry()) {
+        window->navigate(info.id);
+        idle();
+        auto* area = page()->findChild<QScrollArea*>();
+        const auto check = [&](QAbstractScrollArea* list) {
+            if (auto* table = dynamic_cast<QTableWidget*>(list)) { table->setSortingEnabled(false); table->setRowCount(0); table->setRowCount(80); }
+            else if (auto* items = dynamic_cast<QListWidget*>(list)) { const QSignalBlocker b(items); for (int i = 0; i < 80; ++i) items->addItem("item"); }
+            else if (auto* tree = dynamic_cast<QTreeWidget*>(list)) { for (int i = 0; i < 80; ++i) new QTreeWidgetItem(tree, {"item"}); }
+            else if (auto* rich = dynamic_cast<QTextEdit*>(list)) rich->setPlainText(QString("line\n").repeated(200));
+            else if (auto* plain = dynamic_cast<QPlainTextEdit*>(list)) { const QSignalBlocker b(plain); plain->setPlainText(QString("line\n").repeated(200)); }
+            else return;
+            list->setEnabled(true); // The editor waits for a file.
+            QCoreApplication::processEvents();
+            area->ensureWidgetVisible(list);
+            for (const int delta : {120, 15}) {
+                list->verticalScrollBar()->setValue(0);
+                const int before = area->verticalScrollBar()->value();
+                turnWheel(list->viewport(), 2, delta);
+                const int down = list->verticalScrollBar()->value();
+                EXPECT_GT(down, 0) << info.id << ' ' << list->metaObject()->className() << " ignores the wheel, step " << delta;
+                EXPECT_EQ(area->verticalScrollBar()->value(), before) << info.id << ": the page moved instead of the list";
+                turnWheel(list->viewport(), -1, delta);
+                EXPECT_LT(list->verticalScrollBar()->value(), down) << info.id;
+            }
+        };
+        // Over a drop-down list, the page moves and the value stays.
+        for (auto* box : page()->findChildren<QComboBox*>()) {
+            if (!box->isVisible() || box->count() < 2) continue;
+            const int index = box->currentIndex();
+            QWheelEvent event({5, 5}, box->mapToGlobal(QPointF(5, 5)), {}, {0, -120}, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(box, &event);
+            EXPECT_FALSE(event.isAccepted()) << "the page must receive it";
+            EXPECT_EQ(box->focusPolicy(), Qt::StrongFocus);
+            EXPECT_EQ(box->currentIndex(), index) << info.id;
+        }
+        if (area->verticalScrollBar()->maximum() > 0) {
+            area->verticalScrollBar()->setValue(0);
+            turnWheel(area->viewport(), 1, 120); // Qt does not propagate a synthetic event to the parents.
+            EXPECT_GT(area->verticalScrollBar()->value(), 0) << info.id << ": the page ignores the wheel";
+        }
+        for (auto* list : page()->findChildren<QAbstractScrollArea*>()) if (list->isVisible()) check(list);
+        for (auto* tabs : page()->findChildren<QTabWidget*>())
+            for (int i = 1; i < tabs->count(); ++i) {
+                tabs->setCurrentIndex(i);
+                QList<QAbstractScrollArea*> lists = tabs->currentWidget()->findChildren<QAbstractScrollArea*>();
+                if (auto* self = qobject_cast<QAbstractScrollArea*>(tabs->currentWidget())) lists << self;
+                for (auto* list : lists) if (list->isVisible()) check(list);
+            }
+    }
+}
+
+TEST_F(InterfaceTest, ABackgroundRefreshKeepsThePlaceInTheSessions) {
+    const QByteArray stamp = QDateTime::currentDateTimeUtc().toString(Qt::ISODate).toUtf8();
+    for (int i = 0; i < 40; ++i)
+        put(QStringLiteral(".claude/projects/-p/bbbb-%1.jsonl").arg(i), R"({"type":"user","sessionId":"bbbb-)" + QByteArray::number(i) + R"(","timestamp":")" + stamp + R"(","message":{"role":"user","content":"hello"}})" + '\n');
+    openWindow();
+    sync();
+    window->navigate("sessions");
+    auto* table = page()->findChild<DataTable*>();
+    ASSERT_TRUE(waitFor([&] { return table->rowCount() == 41; }));
+    idle();
+    table->selectRow(20);
+    idle();
+    table->verticalScrollBar()->setValue(500);
+    const QString id = table->item(20, table->columnCount() - 1)->text();
+    sync();
+    idle();
+    EXPECT_EQ(table->item(table->currentRow(), table->columnCount() - 1)->text(), id);
+    EXPECT_EQ(table->verticalScrollBar()->value(), 500);
+    page()->findChild<QLineEdit*>()->setText("hello"); // Another search starts from the top.
+    ASSERT_TRUE(waitFor([&] { return table->rowCount() == 40; }));
+    EXPECT_EQ(table->verticalScrollBar()->value(), 0);
+    EXPECT_EQ(table->currentRow(), 0);
 }
 
 TEST_F(InterfaceTest, HookCheckBoxDisablesTheHook) {

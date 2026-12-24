@@ -8,6 +8,8 @@
 #include <QCloseEvent>
 #include <QMenu>
 #include <QProgressBar>
+#include <QAbstractSpinBox>
+#include <QComboBox>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -30,6 +32,7 @@ MainWindow::MainWindow(std::shared_ptr<AppContext> context) : m_context(std::mov
     setMinimumSize(560, 480);
     resize(1240, 820);
     m_toastTimer.setSingleShot(true);
+    qApp->installEventFilter(this);
     connect(&m_toastTimer, &QTimer::timeout, this, [this] { if (m_toast) m_toast->hide(); });
     connect(&m_updateTimer, &QTimer::timeout, this, [this] { checkUpdates(); });
     connect(new QShortcut(QKeySequence::HelpContents, this), &QShortcut::activated, this, [this] { navigate("help", m_current); });
@@ -218,6 +221,19 @@ bool MainWindow::reloadContext() {
     if (m_updateTimer.isActive())
         m_updateTimer.start(std::chrono::hours(m_context->settings.updateIntervalHours));
     return true;
+}
+
+bool MainWindow::eventFilter(QObject* object, QEvent* event) {
+    if (event->type() == QEvent::Wheel || event->type() == QEvent::Polish) {
+        if (qobject_cast<QComboBox*>(object) || qobject_cast<QAbstractSpinBox*>(object)) {
+            if (event->type() == QEvent::Wheel) {
+                event->ignore(); // Qt then offers the event to the parent.
+                return true;
+            }
+            static_cast<QWidget*>(object)->setFocusPolicy(Qt::StrongFocus); // Not by the wheel.
+        }
+    }
+    return QMainWindow::eventFilter(object, event);
 }
 
 void MainWindow::invalidate() {

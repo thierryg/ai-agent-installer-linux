@@ -136,6 +136,7 @@ private:
     void stretch();
     QString m_empty;
     int m_stretch;
+    int m_scroll{0};       ///< Position to restore once the rows are replaced.
     int m_stretchWidth{0}; ///< Width needed by the content of the stretched column.
 };
 

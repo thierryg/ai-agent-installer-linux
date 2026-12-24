@@ -4,6 +4,7 @@
 #include "discovery/Discovery.h"
 #include "sessions/ResumeService.h"
 #include "sessions/SessionReader.h"
+#include "sessions/SessionSearch.h"
 
 #include <algorithm>
 #include <archive.h>
@@ -167,6 +168,31 @@ TEST_F(SessionTest, SearchFiltersAndFullText) {
     filter = {};
     filter.to = QDateTime::fromString("2026-01-02T00:00:00Z", Qt::ISODate).toMSecsSinceEpoch();
     EXPECT_EQ(ids(filter), QStringList{"aaaa-1111"});
+}
+
+TEST(SessionSearch, PositionsReferToTheOriginalText) {
+    const QString decomposed = QStringLiteral("un re\u0301sume\u0301 ici");
+    const std::vector<SessionMessage> messages = {{"user", QStringLiteral("Le résumé, puis RESUME"), 0}, {"tool", "Bash: resume", 0}, {"assistant", decomposed, 0}};
+    const auto matches = findInMessages(messages, " Résumé ");
+    ASSERT_EQ(matches.size(), 4U);
+    const auto text = [&](const TextMatch& m) { return messages[static_cast<std::size_t>(m.message)].text.mid(m.start, m.length); };
+    EXPECT_EQ(text(matches[0]), QStringLiteral("résumé"));
+    EXPECT_EQ(text(matches[1]), QStringLiteral("RESUME"));
+    EXPECT_EQ(text(matches[3]), QStringLiteral("re\u0301sume\u0301"));
+    ASSERT_EQ(findInMessages(messages, "resume", "tool").size(), 1U);
+    EXPECT_EQ(findInMessages(messages, "resume", "tool")[0].message, 1);
+}
+
+TEST(SessionSearch, IsLiteralAndHandlesEveryScript) {
+    const std::vector<SessionMessage> messages = {{"user", QStringLiteral("a.b* 100%\n(x)\u00a0y aaaa"), 0}, {"user", QStringLiteral("한국어 검색 Поиск 検索 😀 end"), 0}, {"user", {}, 0}};
+    EXPECT_EQ(findInMessages(messages, "b* 100% (x) y").size(), 1U); // Line break and no-break space.
+    EXPECT_EQ(findInMessages(messages, "a?b").size(), 0U);
+    EXPECT_EQ(findInMessages(messages, "aa").size(), 2U); // Without overlap.
+    EXPECT_EQ(findInMessages(messages, QStringLiteral("검색")).size(), 1U);
+    EXPECT_EQ(findInMessages(messages, QStringLiteral("거색")).size(), 0U);
+    EXPECT_EQ(findInMessages(messages, QStringLiteral("поиск 検索 😀")).size(), 1U);
+    EXPECT_TRUE(findInMessages(messages, "  ").empty());
+    EXPECT_TRUE(findInMessages({}, "x").empty());
 }
 
 TEST_F(SessionTest, StatisticsIncludeSubagentsOnce) {

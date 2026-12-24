@@ -515,7 +515,6 @@
   "Reasoning effort": "Redeneerinspanning",
   "Reasoning tokens": "Redeneertokens",
   "Source file": "Bronbestand",
-  "%1 messages hidden. Export the session to read everything.": "%1 berichten verborgen. Exporteer de sessie om alles te lezen.",
   "You": "U",
   "Terminal opened": "Terminal geopend",
   "The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser.": "De agent start in een terminal en maakt deze sessie met uw account bereikbaar via de webpagina van de leverancier. Houd de terminal open zolang u de browser gebruikt.",
@@ -607,5 +606,12 @@
   "A README exists": "Er is een README",
   "Hooks are declared": "Er zijn hooks gedeclareerd",
   "Project skills are available": "Er zijn projectskills beschikbaar",
-  "Environment files are ignored by Git": "Omgevingsbestanden worden door Git genegeerd"
+  "Environment files are ignored by Git": "Omgevingsbestanden worden door Git genegeerd",
+  "Search in this session…": "Zoeken in deze sessie…",
+  "All messages": "Alle berichten",
+  "Previous match": "Vorig resultaat",
+  "Next match": "Volgend resultaat",
+  "%1 of %2": "%1 van %2",
+  "No match": "Geen resultaat",
+  "%1 messages hidden. Search, or export the session, to read them.": "%1 berichten verborgen. Zoek of exporteer de sessie om ze te lezen."
 }

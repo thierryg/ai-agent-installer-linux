@@ -6,6 +6,7 @@
 #include "core/FileUtil.h"
 #include "editor/DocumentStore.h"
 #include "sessions/SessionIndex.h"
+#include "sessions/SessionSearch.h"
 
 #include <QCheckBox>
 #include <QClipboard>
@@ -20,7 +21,9 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QScrollArea>
 #include <QScrollBar>
+#include <QShortcut>
 #include <QSplitter>
 #include <QSyntaxHighlighter>
 #include <QTabWidget>
@@ -35,6 +38,274 @@ namespace {
 struct SessionPageData {
     Result<std::vector<SessionSummary>> sessions;
     QStringList directories, models, efforts, products;
+};
+
+/// Conversation of one session, with a search that also covers the messages it does not show:
+/// laying out a very long conversation as a whole would freeze the interface.
+class ConversationView final : public QWidget {
+public:
+    /// Runs a search in the background, then gives its result to the interface.
+    using Messages = std::shared_ptr<const SessionDetails>;
+    struct Found {
+        QString query;
+        std::vector<TextMatch> matches;
+    };
+    using Search = std::function<void(std::function<Found()>, std::function<void(Found)>)>;
+
+    explicit ConversationView(Search search) : m_search(std::move(search)) {
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 8, 0, 0);
+        auto* bar = new WrapRow;
+        m_text = new QLineEdit;
+        m_text->setObjectName("sessionSearch");
+        m_text->setPlaceholderText(T("Search in this session…"));
+        m_text->setAccessibleName(T("Search in this session…"));
+        m_text->setClearButtonEnabled(true);
+        m_text->setMinimumWidth(280);
+        m_text->addAction(icon("search", Theme::current().muted), QLineEdit::LeadingPosition);
+        bar->addWidget(m_text);
+        m_role = new QComboBox;
+        m_role->setAccessibleName(T("All messages"));
+        m_role->addItem(T("All messages"), QString());
+        m_role->addItem(T("You"), "user");
+        m_role->addItem(T("Agent"), "assistant");
+        m_role->addItem(T("Tool"), "tool");
+        bar->addWidget(m_role);
+        m_previous = makeButton({}, "chevron-up", nullptr, [this] { step(-1); });
+        m_previous->setToolTip(T("Previous match") + QStringLiteral(" (Shift+F3)"));
+        m_previous->setAccessibleName(T("Previous match"));
+        m_next = makeButton({}, "chevron", nullptr, [this] { step(1); });
+        m_next->setToolTip(T("Next match") + QStringLiteral(" (F3)"));
+        m_next->setAccessibleName(T("Next match"));
+        bar->addWidget(m_previous);
+        bar->addWidget(m_next);
+        m_position = new QLabel;
+        m_position->setObjectName("sessionSearchPosition");
+        m_position->setMinimumWidth(140);
+        m_position->setMinimumHeight(m_text->sizeHint().height());
+        bar->addWidget(m_position);
+        layout->addLayout(bar);
+        m_browser = new QTextBrowser;
+        layout->addWidget(m_browser, 1);
+
+        m_delay.setSingleShot(true);
+        m_delay.setInterval(250);
+        connect(&m_delay, &QTimer::timeout, this, [this] { find({m_text->text()}); });
+        connect(m_text, &QLineEdit::textChanged, this, [this] { ++m_request; m_delay.start(); });
+        connect(m_role, &QComboBox::activated, this, [this] { find({m_text->text()}); });
+        const auto shortcut = [this](QWidget* owner, const QKeySequence& keys, int direction) {
+            connect(new QShortcut(keys, owner, nullptr, nullptr, Qt::WidgetWithChildrenShortcut), &QShortcut::activated, this, [this, direction] { step(direction); });
+        };
+        for (const int key : {Qt::Key_Return, Qt::Key_Enter}) {
+            shortcut(m_text, QKeySequence(key), 1);
+            shortcut(m_text, QKeySequence(Qt::SHIFT | static_cast<Qt::Key>(key)), -1);
+        }
+        shortcut(this, QKeySequence(Qt::Key_F3), 1);
+        shortcut(this, QKeySequence(Qt::SHIFT | Qt::Key_F3), -1);
+        showPosition();
+    }
+
+    /// @param globalQuery Text of the search that listed this session, looked up here as well.
+    void setSession(Messages session, const QString& globalQuery) {
+        const bool same = m_session && m_session->summary.id == session->summary.id && m_session->messages.size() == session->messages.size() && m_globalQuery == globalQuery;
+        if (same) return; // Refreshed in the background: do not move what the user is reading.
+        m_session = std::move(session);
+        m_globalQuery = globalQuery;
+        m_matches.clear();
+        m_current = -1;
+        render(-1);
+        showPosition();
+        const QString query = globalQuery.simplified();
+        if (query.isEmpty())
+            return find({m_text->text()});
+        // The list accepts the words in any order; here they must follow each other.
+        QStringList words = query.split(u' ');
+        std::stable_sort(words.begin(), words.end(), [](const QString& a, const QString& b) { return a.size() > b.size(); });
+        find(QStringList{query} + words, true);
+    }
+
+    void focusSearch() {
+        m_text->setFocus(Qt::ShortcutFocusReason);
+        m_text->selectAll();
+    }
+
+private:
+    static constexpr int kShown = 400;    ///< Messages laid out at once.
+    static constexpr int kLength = 8000;  ///< Characters shown for one message.
+    static constexpr int kMarked = 1000;  ///< Matches highlighted on each side of the current one.
+
+    /// Searches the first of @p queries that has a match.
+    void find(const QStringList& queries, bool replaceText = false) {
+        m_delay.stop();
+        const int request = ++m_request;
+        if (!m_session)
+            return;
+        m_search([session = m_session, queries, role = m_role->currentData().toString()] {
+            for (const QString& query : queries)
+                if (auto matches = findInMessages(session->messages, query, role); !matches.empty())
+                    return Found{query, std::move(matches)};
+            return Found{};
+        }, [this, request, replaceText](Found found) {
+            if (request != m_request)
+                return; // The text or the session changed.
+            if (replaceText) {
+                const QSignalBlocker blocker(m_text);
+                m_text->setText(found.query);
+            }
+            m_matches = std::move(found.matches);
+            m_current = m_matches.empty() ? -1 : 0;
+            showMatch();
+            if (m_text->hasFocus() && m_current >= 0) reveal();
+        });
+    }
+
+    void step(int direction) {
+        if (m_delay.isActive())
+            return find({m_text->text()}); // Enter was faster than the timer.
+        if (m_matches.empty())
+            return;
+        const int count = static_cast<int>(m_matches.size());
+        m_current = (m_current + direction + count) % count;
+        showMatch();
+        reveal();
+    }
+
+    /// Scrolls the page when the window is too small to show the conversation.
+    void reveal() {
+        for (QWidget* parent = parentWidget(); parent; parent = parent->parentWidget())
+            if (auto* area = qobject_cast<QScrollArea*>(parent)) return area->ensureWidgetVisible(this, 0, 12);
+    }
+
+    void showPosition() {
+        const bool any = !m_matches.empty();
+        m_previous->setEnabled(any);
+        m_next->setEnabled(any);
+        m_position->setText(any ? T("%1 of %2").arg(formatCount(m_current + 1), formatCount(static_cast<qint64>(m_matches.size()))) : m_text->text().trimmed().isEmpty() ? QString() : T("No match"));
+    }
+
+    /// Position of @p match in the document, or -1 when it is not laid out.
+    [[nodiscard]] int documentPosition(const TextMatch& match) const {
+        const auto it = m_shown.constFind(match.message);
+        if (it == m_shown.constEnd() || match.start < it->offset || match.start + match.length > it->offset + it->length)
+            return -1;
+        return it->position + match.start - it->offset;
+    }
+
+    void showMatch() {
+        showPosition();
+        QList<QTextEdit::ExtraSelection> marks;
+        if (m_current >= 0) {
+            if (documentPosition(m_matches[static_cast<std::size_t>(m_current)]) < 0)
+                render(m_current);
+            const Theme& theme = Theme::current();
+            QColor soft = theme.warning;
+            soft.setAlpha(80);
+            const int last = std::min(static_cast<int>(m_matches.size()) - 1, m_current + kMarked);
+            for (int i = std::max(0, m_current - kMarked); i <= last; ++i) {
+                const TextMatch& match = m_matches[static_cast<std::size_t>(i)];
+                const int position = documentPosition(match);
+                if (position < 0)
+                    continue;
+                QTextEdit::ExtraSelection mark;
+                mark.cursor = QTextCursor(m_browser->document());
+                mark.cursor.setPosition(position);
+                if (i == m_current) {
+                    m_browser->setTextCursor(mark.cursor);
+                    mark.format.setBackground(theme.accent);
+                    mark.format.setForeground(theme.accentText);
+                } else {
+                    mark.format.setBackground(soft);
+                }
+                mark.cursor.setPosition(position + match.length, QTextCursor::KeepAnchor);
+                marks << mark;
+            }
+            // Keep some context above the match.
+            QScrollBar* scroll = m_browser->verticalScrollBar();
+            scroll->setValue(scroll->value() + m_browser->cursorRect().top() - m_browser->viewport()->height() / 3);
+        }
+        m_browser->setExtraSelections(marks);
+    }
+
+    /// Lays out the messages around the match @p focus, or both ends of the conversation when -1.
+    void render(int focus) {
+        const Theme& theme = Theme::current();
+        const auto& messages = m_session->messages;
+        const int count = static_cast<int>(messages.size());
+        const TextMatch* match = focus >= 0 ? &m_matches[static_cast<std::size_t>(focus)] : nullptr;
+        m_shown.clear();
+        m_browser->setExtraSelections({});
+        m_browser->clear();
+        QTextCursor cursor(m_browser->document());
+        cursor.beginEditBlock();
+        QTextBlockFormat paragraph, centered;
+        paragraph.setBottomMargin(12);
+        centered.setBottomMargin(12);
+        centered.setAlignment(Qt::AlignHCenter);
+        bool first = true;
+        const auto begin = [&](const QTextBlockFormat& format) {
+            if (first) cursor.setBlockFormat(format);
+            else cursor.insertBlock(format);
+            first = false;
+        };
+        const auto hidden = [&](int number) {
+            if (number <= 0) return;
+            begin(centered);
+            QTextCharFormat italic;
+            italic.setFontItalic(true);
+            cursor.insertText(T("%1 messages hidden. Search, or export the session, to read them.").arg(number), italic);
+        };
+        const auto add = [&](int index) {
+            const SessionMessage& message = messages[static_cast<std::size_t>(index)];
+            begin(paragraph);
+            QTextCharFormat name, time;
+            name.setFontWeight(QFont::Bold);
+            name.setForeground(message.role == u"user" ? theme.accent : message.role == u"tool" ? theme.muted : theme.text);
+            time.setForeground(theme.muted);
+            cursor.insertText(message.role == u"user" ? T("You") : message.role == u"tool" ? T("Tool") : T("Agent"), name);
+            cursor.insertText(u' ' + formatTime(message.timestamp) + QChar(QChar::LineSeparator), time);
+            const bool beyond = match && match->message == index && match->start + match->length > kLength;
+            const int offset = beyond ? std::max(0, match->start - kLength / 2) : 0;
+            QString text = message.text.mid(offset, std::max(kLength, beyond ? match->start - offset + match->length : 0));
+            // One unit for one unit: the positions of the matches depend on it.
+            text.replace(u'\n', QChar(QChar::LineSeparator)).replace(u'\r', u' ').replace(QChar(QChar::ParagraphSeparator), QChar(QChar::LineSeparator));
+            if (offset > 0) cursor.insertText(QStringLiteral("… "), time);
+            m_shown.insert(index, {cursor.position(), offset, static_cast<int>(text.size())});
+            cursor.insertText(text, QTextCharFormat());
+            if (offset + text.size() < message.text.size()) cursor.insertText(QStringLiteral(" …"), time);
+        };
+        if (count <= kShown || match) {
+            const int from = match ? std::clamp(match->message - kShown / 2, 0, std::max(0, count - kShown)) : 0;
+            const int to = std::min(count, from + kShown);
+            hidden(from);
+            for (int i = from; i < to; ++i) add(i);
+            hidden(count - to);
+        } else {
+            for (int i = 0; i < kShown / 2; ++i) add(i);
+            hidden(count - kShown);
+            for (int i = count - kShown / 2; i < count; ++i) add(i);
+        }
+        cursor.endEditBlock();
+        m_browser->moveCursor(QTextCursor::Start);
+    }
+
+    struct Shown {
+        int position; ///< In the document.
+        int offset;   ///< First character shown.
+        int length;
+    };
+    Search m_search;
+    QLineEdit* m_text;
+    QComboBox* m_role;
+    QPushButton *m_previous, *m_next;
+    QLabel* m_position;
+    QTextBrowser* m_browser;
+    Messages m_session;
+    QString m_globalQuery;
+    QHash<int, Shown> m_shown;
+    std::vector<TextMatch> m_matches;
+    int m_current{-1};
+    int m_request{0};
+    QTimer m_delay;
 };
 
 class SessionsPage final : public Page {
@@ -91,7 +362,7 @@ public:
         m_table->setMinimumHeight(260);
         m_splitter->addWidget(m_table);
         m_detail = new Card;
-        m_detail->setMinimumHeight(400);
+        m_detail->setMinimumHeight(480);
         m_splitter->addWidget(m_detail);
         body()->addWidget(m_splitter, 1);
         buildDetail();
@@ -150,7 +421,14 @@ private:
         m_detail->body()->addLayout(actions);
         auto* tabs = new QTabWidget;
         m_overview = new QTextBrowser;
-        m_conversation = new QTextBrowser;
+        m_conversation = new ConversationView([this](std::function<ConversationView::Found()> work, std::function<void(ConversationView::Found)> done) {
+            load([work = std::move(work)](AppContext&, const TaskContext&) { return work(); }, std::move(done));
+        });
+        connect(new QShortcut(QKeySequence::Find, this, nullptr, nullptr, Qt::WidgetWithChildrenShortcut), &QShortcut::activated, this, [this, tabs] {
+            if (!m_current) return m_text->setFocus(Qt::ShortcutFocusReason);
+            tabs->setCurrentWidget(m_conversation);
+            m_conversation->focusSearch();
+        });
         m_turns = new DataTable({T("Time"), T("Model"), T("Effort"), T("Input"), T("Output"), T("Reasoning"), T("Cache read"), T("Cache write")}, 1, T("This agent does not record each response."));
         m_tools = new DataTable({T("Tool"), T("Calls")}, 0, T("No tool call recorded."));
         m_files = new QListWidget;
@@ -222,7 +500,7 @@ private:
             if (request != m_request) return; // A newer search is running.
             if (!loaded.sessions) return showError(m_shell.window(), loaded.sessions.error());
             m_sessions = std::move(*loaded.sessions);
-            fill();
+            fill(choices);
         });
     }
 
@@ -234,8 +512,10 @@ private:
                 {formatCount(s.messageCount), s.messageCount}, tokens, {s.directory}, {s.id}};
     }
 
-    void fill() {
+    /// @param keep Same search, newer data: the selection and the position stay.
+    void fill(bool keep) {
         const auto context = m_shell.context();
+        const QString selected = keep && m_current ? m_current->summary.id : QString();
         m_table->beginRows();
         for (const SessionSummary& session : m_sessions) m_table->addRow(session.rowId, cells(session, context->catalog));
         m_table->endRows();
@@ -244,7 +524,13 @@ private:
         QString text = T("Sessions: %1 – Tokens: %2").arg(formatCount(static_cast<qint64>(m_sessions.size())), formatCompact(total.total()));
         if (static_cast<int>(m_sessions.size()) >= SessionFilter{}.limit) text += QStringLiteral(" – ") + T("only the most recent ones are listed, refine the search");
         m_count->setText(text);
-        if (!m_sessions.empty()) m_table->selectRow(0);
+        if (m_sessions.empty()) return;
+        const int position = m_table->verticalScrollBar()->value();
+        int row = 0;
+        for (int i = 0; i < m_table->rowCount() && !selected.isEmpty(); ++i)
+            if (m_table->item(i, m_table->columnCount() - 1)->text() == selected) row = i;
+        m_table->selectRow(row);
+        m_table->verticalScrollBar()->setValue(keep ? position : 0);
     }
 
     void select() {
@@ -257,7 +543,7 @@ private:
         }, [this, row](Result<SessionDetails> details) {
             if (row != m_table->currentId().toLongLong()) return;
             if (!details) return showError(m_shell.window(), details.error());
-            m_current = std::move(*details);
+            m_current = std::make_shared<const SessionDetails>(std::move(*details));
             showDetails();
         });
     }
@@ -300,23 +586,7 @@ private:
         row(T("Source file"), s.file);
         m_overview->setHtml(html + "</table>");
 
-        // Very long conversations would freeze the text layout: show both ends, export has it all.
-        constexpr std::size_t kShown = 400;
-        QString talk;
-        const auto& messages = m_current->messages;
-        for (std::size_t i = 0; i < messages.size(); ++i) {
-            if (messages.size() > kShown && i == kShown / 2) {
-                i = messages.size() - kShown / 2;
-                talk += QStringLiteral("<p align=\"center\"><i>%1</i></p>").arg(T("%1 messages hidden. Export the session to read everything.").arg(messages.size() - kShown).toHtmlEscaped());
-            }
-            const SessionMessage& message = messages[i];
-            const QColor color = message.role == u"user" ? Theme::current().accent : message.role == u"tool" ? Theme::current().muted : Theme::current().text;
-            QString text = message.text.left(8000).toHtmlEscaped();
-            text.replace(u'\n', QStringLiteral("<br>"));
-            const QString role = message.role == u"user" ? T("You") : message.role == u"tool" ? T("Tool") : T("Agent");
-            talk += QStringLiteral("<p><b style=\"color:%1\">%2</b> <span style=\"color:%3\">%4</span><br>%5</p>").arg(color.name(), role.toHtmlEscaped(), Theme::current().muted.name(), formatTime(message.timestamp), text);
-        }
-        m_conversation->setHtml(talk);
+        m_conversation->setSession(m_current, m_text->text());
 
         m_turns->beginRows();
         const auto number = [](qint64 v) { return Cell{formatCount(v), v}; };
@@ -372,11 +642,12 @@ private:
     QSplitter* m_splitter;
     DataTable *m_table, *m_turns, *m_tools, *m_children;
     Card* m_detail;
-    QTextBrowser *m_overview, *m_conversation;
+    QTextBrowser* m_overview;
+    ConversationView* m_conversation;
     QListWidget* m_files;
     std::vector<QPushButton*> m_buttons;
     std::vector<SessionSummary> m_sessions;
-    std::optional<SessionDetails> m_current;
+    std::shared_ptr<const SessionDetails> m_current;
     QTimer m_delay;
     int m_request{0};
 };

@@ -515,7 +515,6 @@
   "Reasoning effort": "Effort de raisonnement",
   "Reasoning tokens": "Tokens de raisonnement",
   "Source file": "Fichier source",
-  "%1 messages hidden. Export the session to read everything.": "%1 messages masqués. Exportez la session pour tout lire.",
   "You": "Vous",
   "Terminal opened": "Terminal ouvert",
   "The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser.": "L’agent démarre dans un terminal et rend cette session accessible depuis la page web du fournisseur, avec votre compte. Gardez le terminal ouvert pendant que vous utilisez le navigateur.",
@@ -607,5 +606,12 @@
   "A README exists": "Un README existe",
   "Hooks are declared": "Des hooks sont déclarés",
   "Project skills are available": "Des skills de projet sont disponibles",
-  "Environment files are ignored by Git": "Les fichiers d’environnement sont ignorés par Git"
+  "Environment files are ignored by Git": "Les fichiers d’environnement sont ignorés par Git",
+  "Search in this session…": "Rechercher dans cette session…",
+  "All messages": "Tous les messages",
+  "Previous match": "Résultat précédent",
+  "Next match": "Résultat suivant",
+  "%1 of %2": "%1 sur %2",
+  "No match": "Aucun résultat",
+  "%1 messages hidden. Search, or export the session, to read them.": "%1 messages masqués. Faites une recherche ou exportez la session pour les lire."
 }
