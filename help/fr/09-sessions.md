@@ -30,6 +30,6 @@ Après une recherche au-dessus de la liste, ses mots sont déjà recherchés dan
 - **Dans un terminal** : ouvre la conversation dans son dossier.
 - **Dans une copie** : l'original reste intact, si l'agent le permet.
 - **Dans le navigateur** : proposé quand l'éditeur le documente. Pour Claude Code, l'agent démarre dans un terminal avec le contrôle à distance, et la session apparaît sur claude.ai/code. Il faut un compte claude.ai, et le terminal doit rester ouvert.
-- La copie de la commande donne la commande exacte à coller dans n'importe quel terminal.
+- **Commande**, sous les boutons, affiche la commande exacte qui reprend la session. **Copier la commande** la copie, pour la coller dans n'importe quel terminal.
 
 Survolez un bouton désactivé pour savoir pourquoi il est indisponible.

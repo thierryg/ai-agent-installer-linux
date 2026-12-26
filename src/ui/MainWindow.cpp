@@ -2,6 +2,7 @@
 #include "ui/MainWindow.h"
 
 #include "core/Logger.h"
+#include "platform/Browser.h"
 #include "sessions/SessionIndex.h"
 
 #include <QApplication>
@@ -12,6 +13,7 @@
 #include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -79,6 +81,7 @@ MainWindow::MainWindow(std::shared_ptr<AppContext> context) : m_context(std::mov
     resize(1240, 820);
     m_toastTimer.setSingleShot(true);
     qApp->installEventFilter(this);
+    for (const char* scheme : {"http", "https"}) QDesktopServices::setUrlHandler(QLatin1String(scheme), this, "openLink");
     connect(&m_toastTimer, &QTimer::timeout, this, [this] { if (m_toast) m_toast->hide(); });
     connect(&m_watchTimer, &QTimer::timeout, this, [this] { checkChanges(); });
     connect(&m_updateTimer, &QTimer::timeout, this, [this] { checkUpdates(); });
@@ -250,6 +253,15 @@ void MainWindow::toast(const QString& text, const QString& state) {
     m_toast->raise();
     m_toast->show();
     m_toastTimer.start(state == u"ok" ? 3500 : 6000);
+}
+
+void MainWindow::openLink(const QUrl& url) {
+    if (const QString& browser = m_context->settings.browser; !browser.isEmpty()) {
+        const auto command = BrowserLauncher(m_context->runner).command(url, browser);
+        if (command && TerminalLauncher::launchDetached(*command)) return;
+    }
+    // Inside a handler, Qt gives the link to the desktop instead of calling the handler again.
+    QDesktopServices::openUrl(url);
 }
 
 bool MainWindow::applySettings(const Settings& settings) {

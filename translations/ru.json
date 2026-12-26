@@ -450,6 +450,8 @@
   "Channel": "Канал",
   "Automatic": "Автоматически",
   "Installation mode": "Режим установки",
+  "Default applications": "Приложения по умолчанию",
+  "Web browser": "Веб-браузер",
   "Terminal": "Терминал",
   "HTTP proxy": "HTTP-прокси",
   "Without proxy for": "Без прокси для",

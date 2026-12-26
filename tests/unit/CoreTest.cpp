@@ -112,12 +112,14 @@ TEST_F(FileTest, SettingsRoundTripAndValidation) {
     Settings settings;
     settings.profile = "enterprise";
     settings.language = "fr";
+    settings.browser = "firefox";
     settings.updateIntervalHours = 48;
     settings.repositories = {"/a", "/b"};
     ASSERT_OK(settings.save(paths.settingsFile()));
     const auto loaded = Settings::load(paths.settingsFile());
     ASSERT_OK(loaded);
     EXPECT_EQ(loaded->toJson(), settings.toJson());
+    EXPECT_EQ(loaded->browser, QString("firefox"));
     const Settings odd = Settings::fromJson({{"theme", "pink"}, {"updateIntervalHours", 0}, {"defaultInstallMode", "root"}});
     EXPECT_EQ(odd.theme, QString("system"));
     EXPECT_EQ(odd.updateIntervalHours, 1);

@@ -450,6 +450,8 @@
   "Channel": "채널",
   "Automatic": "자동",
   "Installation mode": "설치 모드",
+  "Default applications": "기본 애플리케이션",
+  "Web browser": "웹 브라우저",
   "Terminal": "터미널",
   "HTTP proxy": "HTTP 프록시",
   "Without proxy for": "프록시 제외 대상",

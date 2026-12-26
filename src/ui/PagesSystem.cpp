@@ -3,6 +3,7 @@
 /// @brief Health check, backup, policy, settings, help and about pages.
 #include "ui/Shell.h"
 
+#include "platform/Browser.h"
 #include "core/FileUtil.h"
 #include "platform/Autostart.h"
 
@@ -402,10 +403,19 @@ public:
 
         form = section(T("Agents"));
         m_mode = combo({{T("Isolated (recommended)"), "isolated"}, {T("For me"), "user"}, {T("For every user"), "global"}}, settings.defaultInstallMode);
-        std::vector<std::pair<QString, QString>> terminals = {{T("Automatic"), QString()}};
-        for (const QString& name : context->terminal.available()) terminals.emplace_back(name, name);
-        m_terminal = combo(terminals, settings.terminal);
         form->addRow(T("Installation mode"), m_mode);
+
+        form = section(T("Default applications"));
+        const auto applications = [&](const QString& automatic, const std::vector<Application>& installed, const QString& value) {
+            std::vector<std::pair<QString, QString>> choices = {{automatic, QString()}};
+            for (const Application& application : installed) choices.emplace_back(application.name, application.program);
+            return combo(choices, value);
+        };
+        m_browser = applications(T("Same as the desktop"), BrowserLauncher(context->runner).available(), settings.browser);
+        m_browser->setObjectName(QStringLiteral("browser"));
+        m_terminal = applications(T("Automatic"), context->terminal.available(), settings.terminal);
+        m_terminal->setObjectName(QStringLiteral("terminal"));
+        form->addRow(T("Web browser"), m_browser);
         form->addRow(T("Terminal"), m_terminal);
 
         form = section(T("Network"));
@@ -439,6 +449,7 @@ private:
         settings.updateIntervalHours = m_interval->value();
         settings.channel = m_channel->currentData().toString();
         settings.defaultInstallMode = m_mode->currentData().toString();
+        settings.browser = m_browser->currentData().toString();
         settings.terminal = m_terminal->currentData().toString();
         settings.httpProxy = m_proxy->text().trimmed();
         settings.noProxy = m_noProxy->text().trimmed();
@@ -452,7 +463,7 @@ private:
     }
 
     QString m_configHome;
-    QComboBox *m_language, *m_theme, *m_profile, *m_channel, *m_mode, *m_terminal;
+    QComboBox *m_language, *m_theme, *m_profile, *m_channel, *m_mode, *m_browser, *m_terminal;
     QCheckBox *m_autostart, *m_minimized, *m_updates, *m_notifications;
     QSpinBox* m_interval;
     QLineEdit *m_proxy, *m_noProxy, *m_ca;

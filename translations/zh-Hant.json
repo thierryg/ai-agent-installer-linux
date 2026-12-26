@@ -450,6 +450,8 @@
   "Channel": "更新頻道",
   "Automatic": "自動",
   "Installation mode": "安裝模式",
+  "Default applications": "預設應用程式",
+  "Web browser": "網頁瀏覽器",
   "Terminal": "終端機",
   "HTTP proxy": "HTTP Proxy",
   "Without proxy for": "不使用 Proxy 的位址",

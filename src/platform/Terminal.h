@@ -20,7 +20,7 @@ public:
     [[nodiscard]] static Status launchDetached(const Command& command);
 
     /// Supported emulators present on this system.
-    [[nodiscard]] QStringList available() const;
+    [[nodiscard]] std::vector<Application> available() const;
 
 private:
     const IProcessRunner& m_runner;

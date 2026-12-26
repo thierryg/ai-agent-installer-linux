@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QElapsedTimer>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -239,6 +240,10 @@ TEST_F(InterfaceTest, DashboardAndSessionsShowTheIndexedData) {
     ASSERT_TRUE(waitFor([this] { return page()->findChild<DataTable*>()->rowCount() == 1; }));
     idle();
     EXPECT_TRUE(button(page(), "Resume in a terminal")->isEnabled());
+    const auto* command = page()->findChild<QLineEdit*>("resumeCommand");
+    ASSERT_NE(command, nullptr);
+    EXPECT_TRUE(command->isVisibleTo(page()));
+    EXPECT_TRUE(command->text().endsWith("claude --resume aaaa-1111")) << command->text().toStdString();
     page()->findChild<QLineEdit*>()->setText("nothing matches this");
     EXPECT_TRUE(waitFor([this] { return page()->findChild<DataTable*>()->rowCount() == 0; }));
     page()->findChild<QLineEdit*>()->setText("aaaa-1111"); // An identifier also works.
@@ -646,6 +651,28 @@ TEST_F(InterfaceTest, SettingsAreSavedAndRebuildTheInterface) {
     EXPECT_EQ(Settings::load(paths.settingsFile())->theme, QString("dark"));
     EXPECT_TRUE(Theme::current().dark);
     EXPECT_EQ(window->currentPage(), QString("settings"));
+}
+
+TEST_F(InterfaceTest, LinksOpenInTheChosenBrowser) {
+    const QString opened = home("opened");
+    put("bin/firefox", "#!/bin/sh\nprintf %s \"$1\" > '" + opened.toUtf8() + ".tmp' && mv '" + opened.toUtf8() + ".tmp' '" + opened.toUtf8() + "'\n");
+    ASSERT_TRUE(QFile::setPermissions(home("bin/firefox"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    const QByteArray path = qgetenv("PATH");
+    qputenv("PATH", home("bin").toUtf8() + ':' + path);
+    openWindow();
+    window->navigate("settings");
+    auto* browser = page()->findChild<QComboBox*>("browser");
+    ASSERT_NE(browser, nullptr);
+    browser->setCurrentIndex(browser->findData("firefox"));
+    button(page(), "Save")->click();
+    idle();
+    EXPECT_EQ(Settings::load(paths.settingsFile())->browser, QString("firefox"));
+    QDesktopServices::openUrl(QUrl("https://example.com/session"));
+    EXPECT_TRUE(waitFor([&] { return QFile::exists(opened); }));
+    qputenv("PATH", path);
+    QFile file(opened);
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    EXPECT_EQ(file.readAll(), QByteArray("https://example.com/session"));
 }
 
 TEST_F(InterfaceTest, RebuildingTheInterfaceDoesNotAccumulateWidgets) {

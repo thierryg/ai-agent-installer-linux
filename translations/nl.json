@@ -450,6 +450,8 @@
   "Channel": "Kanaal",
   "Automatic": "Automatisch",
   "Installation mode": "Installatiemodus",
+  "Default applications": "Standaardtoepassingen",
+  "Web browser": "Webbrowser",
   "Terminal": "Terminal",
   "HTTP proxy": "HTTP-proxy",
   "Without proxy for": "Geen proxy voor",

@@ -3,7 +3,8 @@
 - **Apparence** : douze langues, thème clair ou sombre, profil individuel ou entreprise.
 - **Démarrage** : lancement avec la session du bureau, ouverture dans la zone de notification.
 - **Mises à jour des agents** : vérification automatique, intervalle, notifications, versions stables ou préversions.
-- **Agents** : mode d'installation par défaut, terminal utilisé pour ouvrir un agent.
+- **Agents** : mode d'installation par défaut.
+- **Applications par défaut** : navigateur web qui ouvre les liens de l'application, et terminal qui ouvre les agents. Seuls les programmes installés et connus de l'application sont proposés.
 - **Réseau** : proxy, exceptions, autorités de certification au format PEM.
 
 ## Fichiers

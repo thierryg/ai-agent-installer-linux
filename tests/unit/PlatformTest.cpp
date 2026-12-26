@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "TestSupport.h"
 #include "platform/Autostart.h"
+#include "platform/Browser.h"
 #include "platform/Terminal.h"
 
 #include <QElapsedTimer>
@@ -107,6 +108,32 @@ TEST(Terminal, PrefersTheChoiceThenTheDesktop) {
     EXPECT_TRUE(gnome->arguments.last().startsWith("cd '/my dir' || exit 1; aamctl run x -- 'it'\\''s'; exec"));
     runner.executables.clear();
     EXPECT_ERROR(launcher.wrap(command, {}, "GNOME"), ErrorCode::DependencyMissing);
+}
+
+TEST(Terminal, TerminatorReceivesTheRestOfTheCommandLine) {
+    FakeRunner runner;
+    runner.executables = {{"terminator", "/usr/bin/terminator"}, {"gnome-terminal", "/usr/bin/gnome-terminal"}};
+    const TerminalLauncher launcher(runner);
+    ASSERT_EQ(launcher.available().size(), 2U);
+    const auto command = launcher.wrap({"aamctl", {"run"}}, "terminator", "GNOME");
+    ASSERT_OK(command);
+    EXPECT_EQ(command->program, QString("/usr/bin/terminator"));
+    EXPECT_EQ(command->arguments.mid(0, 3), QStringList({"-x", "sh", "-c"}));
+}
+
+TEST(Browser, OpensOnlyWebAddressesInAKnownBrowser) {
+    FakeRunner runner;
+    runner.executables = {{"google-chrome", "/usr/bin/google-chrome"}, {"google-chrome-stable", "/usr/bin/google-chrome-stable"}, {"evil", "/usr/bin/evil"}};
+    const BrowserLauncher launcher(runner);
+    ASSERT_EQ(launcher.available().size(), 1U); // One line for the two names of a browser.
+    EXPECT_EQ(launcher.available()[0].name, QString("Google Chrome"));
+    const auto command = launcher.command(QUrl("https://example.com/a?b=c d"), "google-chrome");
+    ASSERT_OK(command);
+    EXPECT_EQ(command->program, QString("/usr/bin/google-chrome"));
+    EXPECT_EQ(command->arguments, QStringList{"https://example.com/a?b=c%20d"});
+    EXPECT_ERROR(launcher.command(QUrl("file:///etc/passwd"), "google-chrome"), ErrorCode::InvalidArgument);
+    EXPECT_ERROR(launcher.command(QUrl("https://example.com"), "firefox"), ErrorCode::DependencyMissing);
+    EXPECT_ERROR(launcher.command(QUrl("https://example.com"), "evil"), ErrorCode::DependencyMissing);
 }
 
 TEST(Autostart, CreatesAndRemovesTheEntry) {

@@ -19,6 +19,7 @@ QJsonObject Settings::toJson() const {
             {"channel", channel},
             {"defaultInstallMode", defaultInstallMode},
             {"terminal", terminal},
+            {"browser", browser},
             {"httpProxy", httpProxy},
             {"noProxy", noProxy},
             {"caBundle", caBundle},
@@ -41,6 +42,7 @@ Settings Settings::fromJson(const QJsonObject& o) {
     oneOf("channel", {"stable", "prerelease"}, s.channel);
     oneOf("defaultInstallMode", {"isolated", "user", "global"}, s.defaultInstallMode);
     s.terminal = o.value("terminal").toString();
+    s.browser = o.value("browser").toString();
     s.httpProxy = o.value("httpProxy").toString();
     s.noProxy = o.value("noProxy").toString();
     s.caBundle = o.value("caBundle").toString();

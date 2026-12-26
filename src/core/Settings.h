@@ -23,6 +23,7 @@ struct Settings {
     QString channel{"stable"};        ///< "stable" or "prerelease".
     QString defaultInstallMode{"isolated"};
     QString terminal;                 ///< Preferred terminal emulator, empty for automatic.
+    QString browser;                  ///< Preferred web browser, empty for the one of the desktop.
     QString httpProxy;                ///< Without credentials.
     QString noProxy;
     QString caBundle;                 ///< PEM file with corporate certificate authorities.

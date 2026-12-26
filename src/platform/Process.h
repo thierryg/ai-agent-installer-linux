@@ -9,8 +9,15 @@
 #include <QHash>
 #include <QProcessEnvironment>
 #include <QStringList>
+#include <vector>
 
 namespace aam {
+
+/// Installed program offered as a choice in the settings.
+struct Application {
+    QString program; ///< Name of the executable, stored in the settings.
+    QString name;    ///< Name shown to the user.
+};
 
 /// A command to run. Arguments are passed as a vector: no shell is ever involved.
 struct Command {

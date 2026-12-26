@@ -419,6 +419,18 @@ private:
             else if (chosen == json) saveAs(m_shell, name + ".json", "JSON (*.json)", sessionToJson(*m_current));
         });
         m_detail->body()->addLayout(actions);
+        m_commandRow = new QWidget;
+        auto* commandLine = new QHBoxLayout(m_commandRow);
+        commandLine->setContentsMargins(0, 0, 0, 0);
+        commandLine->addWidget(makeLabel(T("Command"), "muted"));
+        m_command = new QLineEdit;
+        m_command->setObjectName(QStringLiteral("resumeCommand"));
+        m_command->setAccessibleName(T("Command"));
+        m_command->setReadOnly(true);
+        m_command->setStyleSheet(QStringLiteral("font-family: monospace;"));
+        commandLine->addWidget(m_command, 1);
+        m_commandRow->hide();
+        m_detail->body()->addWidget(m_commandRow);
         auto* tabs = new QTabWidget;
         m_overview = new QTextBrowser;
         m_conversation = new ConversationView([this](std::function<ConversationView::Found()> work, std::function<void(ConversationView::Found)> done) {
@@ -559,6 +571,11 @@ private:
         const std::vector<bool> enabled = {resumable, web.has_value(), forkable, resumable, true, true};
         for (std::size_t i = 0; i < m_buttons.size(); ++i) m_buttons[i]->setEnabled(enabled[i]);
         m_buttons[1]->setToolTip(web ? QString() : web.error().message);
+        const auto command = context->resume.shellCommand(s, false);
+        m_command->setText(command.value_or(QString()));
+        m_command->setCursorPosition(0);
+        m_command->setToolTip(m_command->text());
+        m_commandRow->setVisible(command.has_value());
 
         QString html = QStringLiteral("<table cellpadding=\"5\">");
         const auto row = [&html](const QString& name, const QString& value) {
@@ -645,6 +662,8 @@ private:
     QSplitter* m_splitter;
     DataTable *m_table, *m_turns, *m_tools, *m_children;
     Card* m_detail;
+    QWidget* m_commandRow;
+    QLineEdit* m_command;
     QTextBrowser* m_overview;
     ConversationView* m_conversation;
     QListWidget* m_files;

@@ -450,6 +450,8 @@
   "Channel": "チャンネル",
   "Automatic": "自動",
   "Installation mode": "インストールモード",
+  "Default applications": "既定のアプリケーション",
+  "Web browser": "ウェブブラウザー",
   "Terminal": "ターミナル",
   "HTTP proxy": "HTTP プロキシ",
   "Without proxy for": "プロキシを使用しない宛先",

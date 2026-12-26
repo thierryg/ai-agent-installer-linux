@@ -12,36 +12,43 @@ namespace {
 /// How each emulator introduces the command to execute.
 struct Emulator {
     const char* program;
+    const char* name;
     const char* separator;
     const char* desktop; ///< Desktop on which it is the native choice.
 };
 
 constexpr std::array kEmulators = {
-    Emulator{"gnome-terminal", "--", "GNOME"},   Emulator{"kgx", "--", "GNOME"},
-    Emulator{"ptyxis", "--", "GNOME"},           Emulator{"konsole", "-e", "KDE"},
-    Emulator{"xfce4-terminal", "-x", "XFCE"},    Emulator{"mate-terminal", "-x", "MATE"},
-    Emulator{"qterminal", "-e", "LXQt"},         Emulator{"lxterminal", "-e", "LXDE"},
-    Emulator{"kitty", "--", ""},                 Emulator{"alacritty", "-e", ""},
-    Emulator{"foot", "--", ""},                  Emulator{"xterm", "-e", ""},
+    Emulator{"gnome-terminal", "GNOME Terminal", "--", "GNOME"},
+    Emulator{"kgx", "GNOME Console", "--", "GNOME"},
+    Emulator{"ptyxis", "Ptyxis", "--", "GNOME"},
+    Emulator{"konsole", "Konsole", "-e", "KDE"},
+    Emulator{"xfce4-terminal", "Xfce Terminal", "-x", "XFCE"},
+    Emulator{"mate-terminal", "MATE Terminal", "-x", "MATE"},
+    Emulator{"qterminal", "QTerminal", "-e", "LXQt"},
+    Emulator{"lxterminal", "LXTerminal", "-e", "LXDE"},
+    Emulator{"kitty", "kitty", "--", ""},
+    Emulator{"alacritty", "Alacritty", "-e", ""},
+    Emulator{"foot", "foot", "--", ""},
+    Emulator{"terminator", "Terminator", "-x", ""},
+    Emulator{"xterm", "XTerm", "-e", ""},
 };
 
 } // namespace
 
-QStringList TerminalLauncher::available() const {
-    QStringList found;
+std::vector<Application> TerminalLauncher::available() const {
+    std::vector<Application> found;
     for (const Emulator& emulator : kEmulators)
         if (!m_runner.findExecutable(QLatin1String(emulator.program)).isEmpty())
-            found << QLatin1String(emulator.program);
+            found.push_back({QLatin1String(emulator.program), QLatin1String(emulator.name)});
     return found;
 }
 
 Result<Command> TerminalLauncher::wrap(const Command& command, const QString& preferred, const QString& desktop) const {
-    const QStringList found = available();
     const Emulator* chosen = nullptr;
     int bestScore = -1;
     for (const Emulator& emulator : kEmulators) {
         const QString name = QLatin1String(emulator.program);
-        if (!found.contains(name))
+        if (m_runner.findExecutable(name).isEmpty())
             continue;
         const int score = name == preferred ? 2 : desktop == QLatin1String(emulator.desktop) ? 1 : 0;
         if (score > bestScore) {

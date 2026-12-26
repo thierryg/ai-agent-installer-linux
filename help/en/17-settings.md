@@ -3,7 +3,8 @@
 - **Appearance**: twelve languages, light or dark theme, individual or enterprise profile.
 - **Start-up**: start with the desktop session, open in the notification area.
 - **Updates of the agents**: automatic check, interval, notifications, stable or preview versions.
-- **Agents**: default installation mode, terminal used to open an agent.
+- **Agents**: default installation mode.
+- **Default applications**: web browser that opens the links of the application, and terminal that opens the agents. Only the installed programs that the application knows are listed.
 - **Network**: proxy, exceptions, certificate authorities in PEM format.
 
 ## Files

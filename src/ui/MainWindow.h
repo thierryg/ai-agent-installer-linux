@@ -10,6 +10,7 @@
 #include <QMenu>
 #include <QSystemTrayIcon>
 #include <QTimer>
+#include <QUrl>
 
 class QProgressBar;
 class QStackedWidget;
@@ -44,6 +45,10 @@ public:
     [[nodiscard]] const std::vector<WatchChange>& changes() const { return m_changes; }
     const std::optional<SyncReport>& lastSync() const override { return m_sync; }
     QWidget* window() override { return this; }
+
+public slots:
+    /// Receives every web link of the application, and opens it in the browser of the settings.
+    void openLink(const QUrl& url);
 
 protected:
     /// The wheel scrolls the page: it never changes a drop-down list or a number under the pointer.
