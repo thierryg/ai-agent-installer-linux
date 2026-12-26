@@ -74,7 +74,7 @@ struct SessionSpec {
     QStringList resumeArgs; ///< `{id}` is replaced by the session identifier.
     QStringList forkArgs;
     QStringList webArgs;    ///< Arguments that expose a local session to the browser.
-    QString webUrl;         ///< Page listing the sessions, or empty.
+    QString webUrl;         ///< Page to open, or empty. `{id}` is replaced by the session identifier.
 };
 
 /// Files that a backup adds to the ones of FileSpec, by group: "instructions", "settings",

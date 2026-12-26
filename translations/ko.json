@@ -495,6 +495,8 @@
   "Resume in a terminal": "터미널에서 재개",
   "Resume in the browser": "브라우저에서 재개",
   "Continue in a copy": "사본에서 계속",
+  "Your organization has disabled Remote Control in Claude Code. The browser opens the address of the session, but the session is not connected to it: resume it in a terminal to continue it.": "조직에서 Claude Code의 Remote Control을 비활성화했습니다. 브라우저에서 세션 주소가 열리지만 세션은 연결되지 않습니다. 계속하려면 터미널에서 재개하세요.",
+  "The browser cannot be opened": "브라우저를 열 수 없습니다",
   "Copy the command": "명령 복사",
   "Command copied": "명령이 복사되었습니다",
   "Copy the ID": "ID 복사",

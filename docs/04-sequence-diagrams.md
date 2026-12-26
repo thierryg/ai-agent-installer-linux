@@ -144,7 +144,7 @@ sequenceDiagram
   T->>G: resume arguments with the session id
   opt Resume in the browser (Claude Code)
     G->>G: starts with remote control
-    P->>U: opens claude.ai/code
+    P->>U: opens the page of the session
   end
 ```
 

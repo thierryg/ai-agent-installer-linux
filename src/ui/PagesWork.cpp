@@ -419,6 +419,14 @@ private:
             else if (chosen == json) saveAs(m_shell, name + ".json", "JSON (*.json)", sessionToJson(*m_current));
         });
         m_detail->body()->addLayout(actions);
+        m_webNotice = makeBadge(T("Your organization has disabled Remote Control in Claude Code. The browser opens the address of the session, but the session is not connected to it: resume it in a terminal to continue it."), "warning");
+        m_webNotice->setObjectName(QStringLiteral("webNotice"));
+        m_webNotice->setWordWrap(true);
+        QSizePolicy wide(QSizePolicy::Expanding, QSizePolicy::Minimum);
+        wide.setHeightForWidth(true);
+        m_webNotice->setSizePolicy(wide);
+        m_webNotice->hide();
+        m_detail->body()->addWidget(m_webNotice);
         m_commandRow = new QWidget;
         auto* commandLine = new QHBoxLayout(m_commandRow);
         commandLine->setContentsMargins(0, 0, 0, 0);
@@ -568,9 +576,12 @@ private:
         const bool resumable = context->resume.arguments(s, false).has_value();
         const bool forkable = context->resume.arguments(s, true).has_value();
         const auto web = context->resume.webArguments(s);
-        const std::vector<bool> enabled = {resumable, web.has_value(), forkable, resumable, true, true};
+        // The rules of the organization prevent the connection, not the opening of the page.
+        const bool webBlocked = !web && web.error().code == ErrorCode::PolicyViolation;
+        m_webNotice->setVisible(webBlocked);
+        const std::vector<bool> enabled = {resumable, web.has_value() || webBlocked, forkable, resumable, true, true};
         for (std::size_t i = 0; i < m_buttons.size(); ++i) m_buttons[i]->setEnabled(enabled[i]);
-        m_buttons[1]->setToolTip(web ? QString() : web.error().message);
+        m_buttons[1]->setToolTip(web ? QString() : web.error().hint.isEmpty() ? web.error().message : web.error().message + u'\n' + web.error().hint);
         const auto command = context->resume.shellCommand(s, false);
         m_command->setText(command.value_or(QString()));
         m_command->setCursorPosition(0);
@@ -631,11 +642,16 @@ private:
     void resumeWeb() {
         const auto context = m_shell.context();
         const auto arguments = context->resume.webArguments(m_current->summary);
+        const auto url = context->resume.webUrl(m_current->summary);
+        // The agent would ignore the remote control: only the page is useful.
+        if (!arguments && arguments.error().code == ErrorCode::PolicyViolation && url && !url->isEmpty()) {
+            if (!QDesktopServices::openUrl(*url)) m_shell.toast(T("The browser cannot be opened"), "failure");
+            return;
+        }
         if (!arguments) return showError(m_shell.window(), arguments.error());
-        const Product* product = context->catalog.product(m_current->summary.productId);
         if (!confirm(m_shell.window(), T("Resume in the browser"), T("The agent starts in a terminal and makes this session reachable from the web page of the vendor, with your account. Keep the terminal open while you use the browser."), T("Continue"))) return;
         if (!report(m_shell, context->resume.openTerminal(m_current->summary, *arguments, context->terminal, context->system.desktop), {})) return;
-        if (product && !product->sessions.webUrl.isEmpty()) QDesktopServices::openUrl(QUrl(product->sessions.webUrl));
+        if (url && !url->isEmpty()) QDesktopServices::openUrl(*url);
     }
 
     void refreshIndex() {
@@ -662,6 +678,7 @@ private:
     QSplitter* m_splitter;
     DataTable *m_table, *m_turns, *m_tools, *m_children;
     Card* m_detail;
+    QLabel* m_webNotice;
     QWidget* m_commandRow;
     QLineEdit* m_command;
     QTextBrowser* m_overview;

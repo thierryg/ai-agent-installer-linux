@@ -495,6 +495,8 @@
   "Resume in a terminal": "在終端機中繼續",
   "Resume in the browser": "在瀏覽器中繼續",
   "Continue in a copy": "在複本中繼續",
+  "Your organization has disabled Remote Control in Claude Code. The browser opens the address of the session, but the session is not connected to it: resume it in a terminal to continue it.": "您的組織已停用 Claude Code 的 Remote Control。瀏覽器會開啟工作階段的網址，但工作階段並未與其連線：請在終端機中繼續。",
+  "The browser cannot be opened": "無法開啟瀏覽器",
   "Copy the command": "複製命令",
   "Command copied": "已複製命令",
   "Copy the ID": "複製 ID",

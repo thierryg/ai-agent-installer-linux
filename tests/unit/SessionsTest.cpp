@@ -236,7 +236,7 @@ TEST_F(SessionTest, DetailsAndExports) {
 
 TEST_F(SessionTest, ResumeCommands) {
     Settings settings;
-    const ResumeService resume(catalog, settings);
+    const ResumeService resume(catalog, settings, home());
     SessionSummary session;
     session.id = "aaaa-1111";
     session.productId = "claude-code";
@@ -244,10 +244,17 @@ TEST_F(SessionTest, ResumeCommands) {
     EXPECT_EQ(*resume.shellCommand(session, false), QString("cd '/my project' && claude --resume aaaa-1111"));
     EXPECT_EQ(*resume.shellCommand(session, true), QString("cd '/my project' && claude --resume aaaa-1111 --fork-session"));
     EXPECT_TRUE(resume.webArguments(session)->contains("--remote-control"));
+    EXPECT_EQ(*resume.webUrl(session), QUrl("https://claude.ai/chat/aaaa-1111"));
+    put(".claude/policy-limits.json", R"({"restrictions": {"allow_remote_control": {"allowed": false}}})");
+    EXPECT_ERROR(resume.webArguments(session), ErrorCode::PolicyViolation);
+    ASSERT_OK(resume.arguments(session, false)); // The terminal is not concerned.
+    put(".claude/policy-limits.json", R"({"restrictions": {"allow_remote_control": {"allowed": true}}})");
+    ASSERT_OK(resume.webArguments(session));
     session.productId = "gemini-cli";
     EXPECT_ERROR(resume.webArguments(session), ErrorCode::Unsupported);
     EXPECT_ERROR(resume.arguments(session, true), ErrorCode::Unsupported);
     session.id = "--dangerously-skip-permissions";
+    EXPECT_ERROR(resume.webUrl(session), ErrorCode::InvalidArgument);
     EXPECT_ERROR(resume.arguments(session, false), ErrorCode::InvalidArgument);
     session.id = "agent-x";
     session.parentId = "aaaa-1111";

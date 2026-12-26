@@ -495,6 +495,8 @@
   "Resume in a terminal": "In einem Terminal fortsetzen",
   "Resume in the browser": "Im Browser fortsetzen",
   "Continue in a copy": "In einer Kopie fortfahren",
+  "Your organization has disabled Remote Control in Claude Code. The browser opens the address of the session, but the session is not connected to it: resume it in a terminal to continue it.": "Ihre Organisation hat Remote Control in Claude Code deaktiviert. Der Browser öffnet die Adresse der Sitzung, aber die Sitzung ist nicht damit verbunden: Setzen Sie sie in einem Terminal fort.",
+  "The browser cannot be opened": "Der Browser kann nicht geöffnet werden",
   "Copy the command": "Befehl kopieren",
   "Command copied": "Befehl kopiert",
   "Copy the ID": "ID kopieren",

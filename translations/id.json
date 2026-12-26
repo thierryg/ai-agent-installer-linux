@@ -495,6 +495,8 @@
   "Resume in a terminal": "Lanjutkan di terminal",
   "Resume in the browser": "Lanjutkan di browser",
   "Continue in a copy": "Lanjutkan dalam salinan",
+  "Your organization has disabled Remote Control in Claude Code. The browser opens the address of the session, but the session is not connected to it: resume it in a terminal to continue it.": "Organisasi Anda menonaktifkan Remote Control di Claude Code. Peramban membuka alamat sesi, tetapi sesi tidak terhubung ke sana: lanjutkan di terminal untuk meneruskannya.",
+  "The browser cannot be opened": "Peramban tidak dapat dibuka",
   "Copy the command": "Salin perintah",
   "Command copied": "Perintah disalin",
   "Copy the ID": "Salin ID",

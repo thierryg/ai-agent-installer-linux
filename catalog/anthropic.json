@@ -116,7 +116,7 @@
           "{id}",
           "--remote-control"
         ],
-        "webUrl": "https://claude.ai/code"
+        "webUrl": "https://claude.ai/chat/{id}"
       },
       "backup": {
         "instructions": [

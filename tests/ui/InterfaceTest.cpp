@@ -675,6 +675,42 @@ TEST_F(InterfaceTest, LinksOpenInTheChosenBrowser) {
     EXPECT_EQ(file.readAll(), QByteArray("https://example.com/session"));
 }
 
+TEST_F(InterfaceTest, TheSessionPageOpensEvenWithoutRemoteControl) {
+    const QString opened = home("opened");
+    put("bin/firefox", "#!/bin/sh\nprintf %s \"$1\" > '" + opened.toUtf8() + ".tmp' && mv '" + opened.toUtf8() + ".tmp' '" + opened.toUtf8() + "'\n");
+    ASSERT_TRUE(QFile::setPermissions(home("bin/firefox"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    const QByteArray path = qgetenv("PATH");
+    qputenv("PATH", home("bin").toUtf8() + ':' + path);
+    settings.browser = "firefox";
+    openWindow();
+    sync();
+    const auto show = [this] {
+        window->navigate("dashboard");
+        window->navigate("sessions", "aaaa-1111");
+        idle();
+        ASSERT_TRUE(waitFor([this] { return page()->findChild<DataTable*>()->rowCount() == 1; }));
+        idle();
+    };
+    show();
+    auto* notice = page()->findChild<QLabel*>("webNotice");
+    ASSERT_NE(notice, nullptr);
+    EXPECT_FALSE(notice->isVisibleTo(page()));
+    put(".claude/policy-limits.json", R"({"restrictions": {"allow_remote_control": {"allowed": false}}})");
+    ASSERT_TRUE(window->reloadContext()); // Selects the session again.
+    show();
+    notice = page()->findChild<QLabel*>("webNotice");
+    ASSERT_NE(notice, nullptr);
+    EXPECT_TRUE(notice->isVisibleTo(page()));
+    screenshot(*window, "sessions-blocked");
+    ASSERT_TRUE(button(page(), "Resume in the browser")->isEnabled());
+    button(page(), "Resume in the browser")->click();
+    EXPECT_TRUE(waitFor([&] { return QFile::exists(opened); }));
+    qputenv("PATH", path);
+    QFile file(opened);
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    EXPECT_EQ(file.readAll(), QByteArray("https://claude.ai/chat/aaaa-1111"));
+}
+
 TEST_F(InterfaceTest, RebuildingTheInterfaceDoesNotAccumulateWidgets) {
     openWindow();
     const auto rebuild = [this] {

@@ -29,7 +29,7 @@ After a search above the list, its words are already looked up in the session th
 
 - **Resume in a terminal** opens the conversation in its directory.
 - **Continue in a copy** keeps the original intact, when the agent supports it.
-- **Resume in the browser** is offered when the vendor documents it. For Claude Code, the agent starts in a terminal with remote control, and the session appears on claude.ai/code. It needs a claude.ai account, and the terminal must stay open.
+- **Resume in the browser** is offered when the vendor documents it. For Claude Code, the agent starts in a terminal with remote control, then the page `claude.ai/chat/<session ID>` opens in the web browser chosen in the settings. It needs a claude.ai account, and the terminal must stay open. On a Team or Enterprise plan, an administrator must allow Remote Control: otherwise a notice is shown under the buttons, and the button only opens the page, without starting the agent. If the page does not find the session, look for it in the list of claude.ai/code.
 - **Command**, under the buttons, shows the exact command that resumes the session. **Copy the command** copies it, to paste in any terminal.
 
 Move the pointer over a disabled button to read why it is not available.

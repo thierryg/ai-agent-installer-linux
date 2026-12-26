@@ -10,7 +10,7 @@ AppContext::AppContext(Paths p, Settings s, Policy pol, Catalog c)
       sanity(runner, agents, auth, policy, paths), documents(catalog, paths), hooks(catalog, runner, paths), mcp(policy, paths),
       scanner(catalog, runner), configurator(catalog, hooks), ide(runner, paths), discovery({catalog, agents, hooks, mcp, ide, runner}, paths),
       watcher({catalog, documents, hooks, mcp, ide}, paths),
-      backup(catalog, hooks, policy, paths), resume(catalog, settings), terminal(runner), workFiles(catalog, paths),
+      backup(catalog, hooks, policy, paths), resume(catalog, settings, paths.home), terminal(runner), workFiles(catalog, paths),
       announcer({catalog, runner, http, hooks, settings, system}, paths) {}
 
 Result<std::shared_ptr<AppContext>> AppContext::create(const Paths& paths) {

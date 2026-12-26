@@ -16,6 +16,13 @@ QStringList substitute(QStringList arguments, const QString& id) {
     return arguments;
 }
 
+/// Claude Code keeps the rules of the organization in a file. When they forbid remote control, it
+/// ignores the option without a visible message: the session would never appear in the browser.
+bool remoteControlForbidden(const QString& home) {
+    const auto rules = readJsonObjectOrEmpty(home + QStringLiteral("/.claude/policy-limits.json"));
+    return rules && !rules->value("restrictions").toObject().value("allow_remote_control").toObject().value("allowed").toBool(true);
+}
+
 } // namespace
 
 Result<const Product*> ResumeService::product(const SessionSummary& session) const {
@@ -47,7 +54,17 @@ Result<QStringList> ResumeService::webArguments(const SessionSummary& session) c
     if ((*agent)->sessions.webArgs.isEmpty())
         return fail(ErrorCode::Unsupported, QStringLiteral("%1 offers no documented way to continue a local session in a browser").arg((*agent)->name), {},
                     QStringLiteral("Resume the session in a terminal"));
+    if ((*agent)->sessions.format == u"claude" && remoteControlForbidden(m_home))
+        return fail(ErrorCode::PolicyViolation, QStringLiteral("Your organization has disabled Remote Control in Claude Code: a session of this computer cannot be opened in the browser"), {},
+                    QStringLiteral("Ask an administrator of your Claude organization to enable Remote Control, or resume the session in a terminal"));
     return substitute((*agent)->sessions.webArgs, session.id);
+}
+
+Result<QUrl> ResumeService::webUrl(const SessionSummary& session) const {
+    const auto agent = product(session); // Also validates the identifier.
+    if (!agent)
+        return std::unexpected(agent.error());
+    return QUrl(substitute({(*agent)->sessions.webUrl}, session.id).first());
 }
 
 Result<QString> ResumeService::shellCommand(const SessionSummary& session, bool fork) const {

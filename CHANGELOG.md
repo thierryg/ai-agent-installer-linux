@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org).
 - Each launch shows the last known state at once and offers a resync, instead of analyzing the computer silently.
 - The editor shows the new content of the open file after a resync, and warns when unsaved changes would replace it.
 - Settings: choice of the default applications, web browser (Firefox, Google Chrome, Chromium…) and terminal, now including Terminator.
+- **Resume in the browser** opens the page of the selected session in the browser of the settings. When the organization forbids Remote Control in Claude Code, a notice says so and only the page opens.
 - The command that resumes the selected session is displayed under its buttons.
 - Search inside a session (Ctrl+F), including the messages that a long conversation hides.
 - The wheel over a drop-down list, a date or a number scrolls the page instead of changing the value.
